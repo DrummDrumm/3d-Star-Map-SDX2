@@ -45,4 +45,4 @@ $manifest = [regex]::Replace($manifest, '<Runtimes>[^<]*</Runtimes>', "<Runtimes
 [IO.File]::WriteAllText((Join-Path $destination 'plugin.xml'), $manifest, [Text.UTF8Encoding]::new($false))
 if ((Get-FileHash -LiteralPath $dll).Hash -ne (Get-FileHash -LiteralPath (Join-Path $destination 'plugin.dll')).Hash) { throw 'Deployed binary hash does not match the build.' }
 Write-Output "Deployed SDX2_SystemMap v$([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductVersion) ($Edition, $framework) to $destination"
-Write-Output 'Select SDX2 System Map manually in Pulsar; this script leaves your profile and other plugins alone. Restart after replacing a loaded build.'
+Write-Output 'Select Protogen Systems - 3D Star Map - SDX2 manually in Pulsar; this script leaves your profile and other plugins alone. Restart after replacing a loaded build.'
