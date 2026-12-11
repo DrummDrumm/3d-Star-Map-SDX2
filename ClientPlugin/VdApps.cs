@@ -69,7 +69,7 @@ internal static class VdApps
         {
             if (!WorldGate.Active) Note(canvas, box, "SYSTEM MAP", "Not an SDX2 world");
             else if (PlayGuard.Blocked && !PlayGuard.ViewOnly) Note(canvas, box, "SYSTEM MAP", "Paused");
-            else Map(box, slot, key);
+            else Map(box, slot, key, opacity);
         }
         catch (Exception e) { Plugin.LogThrottled("virtual screen draw failed: " + e.Message); }
         finally { canvas.PopClip(); }
@@ -93,7 +93,7 @@ internal static class VdApps
         canvas.Text(msg, b.X + b.W / 2, b.Y + b.H / 2 + px * 0.2f, px * 0.8f, th.Dim, TextAnchor.Center);
     }
 
-    private static void Map(Box box, int slot, string key)
+    private static void Map(Box box, int slot, string key, float opacity)
     {
         if (!views.TryGetValue((slot, key), out var v))
         {
@@ -107,6 +107,7 @@ internal static class VdApps
         var sc = v.Scene;
         sc.Snap = snap; sc.Shown = SidePreview.Shown;
         sc.Opt = Plugin.Settings.Options;
+        sc.Backing = float.IsNaN(opacity) ? 1f : opacity; // the screen's background setting: none = the map's lines only
         sc.MouseX = sc.MouseY = float.NaN; sc.Help = "";
         sc.Cam.Setup(box.X, box.Y, box.W, box.H);
         if (!v.Framed) { sc.Cam.Yaw = Plugin.Settings.Yaw; sc.Cam.Pitch = Plugin.Settings.Pitch; sc.FrameDefault(true); v.Framed = true; }

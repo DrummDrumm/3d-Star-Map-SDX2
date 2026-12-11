@@ -60,6 +60,14 @@ public sealed partial class MapScene
     public bool Compact;
     /// <summary>Picture-in-picture (with Compact): a short route summary only, no legend or key help.</summary>
     public bool Mini;
+    /// <summary>
+    /// How solid the map's own backing is, 0..1 (a Virtual Displays screen's background setting): 1 draws as usual, 0
+    /// leaves out the backdrop and the dark bars so the game shows through; between, the backdrop at that strength and
+    /// the bars at 0.25 + 0.75 × it.
+    /// </summary>
+    public float Backing = 1f;
+    private MapColor Back => Bg.WithAlpha(Math.Max(0f, Math.Min(1f, Backing)));
+    private MapColor PanelBack => Backing <= 0f ? PanelBg.WithAlpha(0f) : PanelBg.WithAlpha(0.25f + 0.75f * Math.Min(1f, Backing));
     /// <summary>The title bar's text in place of the usual one (null: the usual).</summary>
     public string TitleText;
     /// <summary>Mouse position (screen px) for hover highlight and tooltip; NaN = none.</summary>
@@ -114,7 +122,7 @@ public sealed partial class MapScene
         // in a cut-corner bezel the map's lines start under the title bar and keep inside the bezel's inner line (the
         // title bar covers that strip anyway), so little of them reaches the cut corners
         float top = Framed ? 12 * u * 1.35f * 1.5f : 0, side = Framed ? 4 * u : 0;
-        Fill(view, Bg); // the whole bezel, out to its line
+        Fill(view, Back); // the whole bezel, out to its line
         c.PushClip(view.X + side, view.Y + top, view.W - 2 * side, view.H - top);
         Stars();
         if (Opt.Grid) { if (Hex) HexGrid(); else Grid(); }
@@ -140,7 +148,7 @@ public sealed partial class MapScene
         c.PopClip();
         float inset = Framed ? 4 * u : 0; // their text stays inside the bezel's inner line
         c.PushClip(full.X + inset, full.Y, full.W - 2 * inset, full.H);
-        if (full.H > view.H) Fill(new Box(full.X, view.Bottom, full.W, full.Bottom - view.Bottom), Bg);
+        if (full.H > view.H) Fill(new Box(full.X, view.Bottom, full.W, full.Bottom - view.Bottom), Back);
         Panels();
         c.PopClip();
         if (Compact) Frame();
@@ -932,7 +940,7 @@ public sealed partial class MapScene
         // title bar
         string title = TitleText ?? (Mini ? "MAP" : Compact ? "SYSTEM MAP" : "SDX2 SYSTEM MAP");
         string sub = Dest.HasValue ? ShortName(DestName ?? "") : "";
-        Fill(new Box(view.X, view.Y, view.W, lh * 1.5f), PanelBg);
+        Fill(new Box(view.X, view.Y, view.W, lh * 1.5f), PanelBack);
         TitleBottom = view.Y + lh * 1.5f;
         Fill(new Box(view.X, view.Y + lh * 1.5f - 2 * u, view.W, 2 * u), Accent.WithAlpha(0.8f));
         if (T.Hud) for (float tx = view.X + px; tx < view.Right - px; tx += 9 * u) c.Rect(tx, view.Y + lh * 1.5f - 6 * u, 1, 4 * u, Accent.WithAlpha(0.45f));
@@ -957,7 +965,7 @@ public sealed partial class MapScene
         // bottom bar: the legend and scale on the first row, then one row per help group (label in the accent colour)
         float by = full.Bottom - barH;
         barTop = by;
-        if (!Mini) { Fill(new Box(view.X, by, view.W, barH), PanelBg); Fill(new Box(view.X, by, view.W, 1), Accent.WithAlpha(0.35f)); }
+        if (!Mini) { Fill(new Box(view.X, by, view.W, barH), PanelBack); Fill(new Box(view.X, by, view.W, 1), Accent.WithAlpha(0.35f)); }
         if (!Mini && Lock) RulerTicks(view.X + px, view.Right - px, by, -1);
         float ry = by + px * 0.25f, labelW = 0;
         foreach (var r in rows) if (r.Label != null) labelW = Math.Max(labelW, c.TextWidth(r.Label, hpx));
@@ -980,7 +988,7 @@ public sealed partial class MapScene
             w += tpx * 1.6f;
             float h = tip.Count * tpx * 1.3f + tpx * 0.6f;
             float tx = Math.Min(view.Right - w - 4, MouseX + 16 * u), ty = Math.Min(by - h - 4 * u, MouseY + 12 * u);
-            c.Rect(tx, ty, w, h, PanelBg);
+            c.Rect(tx, ty, w, h, PanelBack);
             c.Rect(tx, ty, w, 1.5f * u, Accent);
             for (int i = 0; i < tip.Count; i++) c.Text(tip[i], tx + tpx * 0.8f, ty + tpx * 0.3f + i * tpx * 1.3f, tpx, i == 0 ? TextCol : DimText);
         }

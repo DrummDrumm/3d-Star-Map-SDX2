@@ -256,10 +256,13 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         {
             // the screen in small: where the map's windows sit, and the other plugins' panels, so they can be kept apart
             const string tip = "The screen in small. Filled: where the map's own windows sit (faint while not shown). Blue outlines: the HUD panels of the other Protogen Systems plugins that are loaded; each is moved in its own plugin's settings. Dashed: what only comes up for a while. Grey: the game's own HUD (in a world).";
-            float pw = 0.24f;
             var full = MyGuiManager.GetFullscreenRectangle();
             var unit = MyGuiManager.GetScreenSizeFromNormalizedSize(new Vector2(1, 1));
-            float ph = pw * full.Height / Math.Max(1f, full.Width) * (unit.X / Math.Max(1f, unit.Y));
+            float shape = full.Height / Math.Max(1f, full.Width) * (unit.X / Math.Max(1f, unit.Y)); // height per width
+            // as large as the column takes: its full width, or what fits above the window's bottom rows
+            float room = H / 2 - 0.025f - 0.115f - RowH * 1.2f - (y - RowH * 0.3f);
+            float pw = Math.Max(0.24f, Math.Min(controlX + SliderW + 0.06f - labelX - 0.01f, room / Math.Max(0.01f, shape)));
+            float ph = pw * shape;
             layoutPreview = new Vector3(labelX + 0.01f, y - RowH * 0.3f, pw);
             y += ph + RowH * 0.1f;
             Label("Blue: other plugins.  Dashed: temporary.  Grey: game HUD.", tip);

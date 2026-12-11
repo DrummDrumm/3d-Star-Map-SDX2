@@ -19,7 +19,7 @@ internal static class HudAreas
 
     public static void Load()
     {
-        try { api = new HudAreasApi("SDX2 System Map", Mine, "System Map settings (" + Binds.Settings.Display + ")", Temporary); api.Load(); }
+        try { api = new HudAreasApi("3D Star Map", Mine, "3D Star Map settings (" + Binds.Settings.Display + ")", Temporary); api.Load(); }
         catch (Exception e) { api = null; Plugin.Log("HUD areas: not shared with the other plugins: " + e.Message); }
         try { HudAreasVanilla.Load(); } catch (Exception e) { Plugin.Log("HUD areas: the game's own HUD isn't listed: " + e.Message); }
     }
