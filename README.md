@@ -9,28 +9,33 @@ Flip and Burn's N list. It plans no routes and flies nothing. Written from scrat
 ## Summary
 
 - **What it is:** a client-side Pulsar plugin for SDX2 that draws a 3D map of the system which you can turn, move
-  and zoom. No station is built into the plugin: a station is drawn only once its GPS point, `region.place.STN`, is
-  in your own GPS list.
+  and zoom. No station is built into the plugin: a station is drawn once its GPS point, `region.place.STN`, is
+  in your own GPS list, or once it is one of the server's points of interest you have discovered.
 - **Where you see it:** a map window beside the N list, a full-screen map, a pinned corner view, a camera picture of
   the destination, optionally a second monitor (with touch), and the Virtual Displays plugin's cockpit screens.
 - **Routes:** the map plans none. Another plugin can hand it a line and points to draw (see
   [Routes from another plugin](#routes-from-another-plugin)); the companion Route Planner plugin does this.
   With that plugin loaded, picks on the map (destination, waypoints, dragging them) are passed to it
   (see [Picking on the map](#picking-on-the-map-with-the-route-planner)).
-- **What it reads:** your own ship (position, speed, facing, core class, blocks for the icon), your GPS list, and
-  Flip and Burn's list, picked destination, state and speed.
+- **What it reads:** your own ship (position, speed, facing, core class, blocks for the icon), your GPS list,
+  Flip and Burn's list, picked destination, state and speed, and the points of interest SDX2's GameCore mod
+  (workshop 3580646967) has already sent your client: the same ones Flip and Burn's N list shows. Discovered
+  stations among them are drawn as stations, other discovered points by name, and undiscovered ones as
+  "Unknown Point of Interest" markers, as the N list shows them. For the destination camera view it also looks
+  for the largest grid your client already has loaded within 2.5 km of the destination, to aim at.
 - **What it writes:** nothing in the world. It changes no block, hands nothing to a programmable block and does not
   change Flip and Burn's selection. Its only touches on Flip and Burn are on your own screen: it closes the N list
   when you open the full-screen map, moves Flip and Burn's marker labels clear of the map's own, and can show Flip
   and Burn's real speed on the HUD speed dial.
-- **What it does not read:** any other grid, chat, asteroids, or anything from the Spectrum mod.
+- **What it does not read:** chat, asteroids, any other grid beyond the one at the destination described above,
+  or anything from the Spectrum mod.
 - **Server rules:** SDX2 staff ruled on 10 December 2026 that a plugin may not automate a grid, pass data to a
   programmable block, or read Spectrum. The autopilot hand-off and the Spectrum figures this plugin once had were
   removed for that reason, and route planning has since been moved out of the map altogether.
 - **When it switches off:** it does nothing in worlds without SDX2's Flip and Burn mod, and hides everything in admin
   mode and spectator. When you are AFK the displays stay current, but keys and mouse do nothing.
-- **Status:** in development, not on PluginHub. Run it from this repo with `Deploy-LocalDev.ps1` (see
-  [Build, test, deploy](#build-test-deploy)). `IN-GAME-TESTS.md` lists what has not yet been checked in game.
+- **Status:** in development; submitted to PluginHub and awaiting review. Until it is listed, run it from this
+  repo with `Deploy-LocalDev.ps1` (see [Build, test, deploy](#build-test-deploy)). `IN-GAME-TESTS.md` lists what has not yet been checked in game.
 
 ## Previews
 
@@ -189,7 +194,8 @@ list, where you pick the map). Its pages are Map, Keys, Look, Destination view a
 
 **Settings for: Each ship / All ships** (bottom left of the settings window). With **Each ship**, every ship you sit
 in keeps its own settings (keys, look, colours, icon side and the rest) in
-`Storage\SDX2_SystemMap_Ships\<ship name>.ini`; a ship seen for the first time starts from the set for all ships, and
+`Storage\SDX2_SystemMap_Ships\<ship name>.ini`; a ship's file not used for 30 days is deleted when the plugin starts (sitting in the ship counts as use), so the
+folder does not grow without end; a ship seen for the first time, or again after that, starts from the set for all ships, and
 on foot the last ship's settings stay in use. **All ships** makes the settings on screen the one set used everywhere;
 the ships' own files stay on disk and come back when you switch to **Each ship** again. Ships are told apart by
 name, so two ships with the same name share their settings and a renamed ship starts afresh.

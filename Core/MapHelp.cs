@@ -33,7 +33,8 @@ public static class MapHelp
             "Ahead of the ship a dashed line shows where its present speed and heading take it, with a dot at 1 m, 5 m, 15 m and so on. " +
             "If that line meets a planet or moon it stops there in the warning colour and says when. V shows and hides both.\n" +
             "- Your saved GPS points, and the places in Flip and Burn's list.\n" +
-            "- Stations: none are built in. A station is drawn only when its GPS point, named region.place.STN, is in your own GPS list.\n" +
+            "- Stations: none are built in. A station is drawn when its GPS point, named region.place.STN, is in your own GPS list, or when you have discovered it (it is then in Flip and Burn's N list).\n" +
+            "- The server's points of interest, as the N list has them: discovered ones by name, undiscovered ones as Unknown.\n" +
             "- Your own points of interest: name a GPS point place.POI or region.place.POI (Wreck.POI, Belt.Old Wreck.POI). " +
             "The map marks it with a ringed cross in the GPS point's colour, named by the place, whether or not it is shown on the HUD.\n" +
             "- The destination picked in Flip and Burn's N list. The map reads that pick; it never changes it."),
@@ -87,7 +88,7 @@ public static class MapHelp
 
         ("IF SOMETHING'S WRONG",
             "- No map, no keys: the world has no Flip and Burn mod, you're in admin mode or spectator, or Only in cockpit is on and you're on foot.\n" +
-            "- A station is missing: add its GPS point, named region.place.STN, to your GPS list.\n" +
+            "- A station is missing: add its GPS point, named region.place.STN, to your GPS list, or discover it in game.\n" +
             "- A key does something else too: it is also one of the game's controls (it shows (!) on the Keys tab); rebind it.\n" +
             "- The settings file is Storage\\SDX2_SystemMap.ini in the game's AppData folder; ships' own settings are in Storage\\SDX2_SystemMap_Ships."),
     };

@@ -61,6 +61,7 @@ internal static class Program
         Camera();
         Labels();
         Course();
+        ShipFilePurge();
         PadFocus();
         ShownRoutes();
         WaypointClicks();
@@ -128,6 +129,28 @@ internal static class Program
         Check(OrbitCamera.WheelNotches(9000, 1200) == OrbitCamera.MaxWheelNotches, "wheel: one frame zooms at most a few notches");
         Check(MapScene.FocusDistance(new Pick { Name = "Earth", Kind = "Planet" }) > SystemData.FindWorld("Earth").Radius * 15
             && MapScene.FocusDistance(new Pick { Name = "Trojans", Kind = MapScene.FieldKind }) > 1500e3 * 3, "click focus stands back far enough to see a world or field whole");
+    }
+
+    private static void ShipFilePurge()
+    {
+        string dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "starmap-shipfiles-" + Guid.NewGuid().ToString("N"));
+        System.IO.Directory.CreateDirectory(System.IO.Path.Combine(dir, "sub"));
+        var now = new DateTime(2026, 12, 10, 12, 0, 0, DateTimeKind.Utc);
+        string F(string name, int daysAgo)
+        {
+            string p = System.IO.Path.Combine(dir, name);
+            System.IO.File.WriteAllText(p, "x");
+            System.IO.File.SetLastWriteTimeUtc(p, now.AddDays(-daysAgo));
+            return p;
+        }
+        string old = F("Old Ship.ini", 31), recent = F("Recent.ini", 29), revived = F("Revived.ini", 90), other = F("notes.txt", 400), deep = F(System.IO.Path.Combine("sub", "Deep.ini"), 400);
+        ShipFiles.Touch(revived, now);
+        int n = ShipFiles.Purge(dir, now);
+        Check(n == 1 && !System.IO.File.Exists(old), "ship files: one not used for 30 days is removed");
+        Check(System.IO.File.Exists(recent) && System.IO.File.Exists(revived), "ship files: a recent one, and an old one taken up again, are kept");
+        Check(System.IO.File.Exists(other) && System.IO.File.Exists(deep), "ship files: other file types and subfolders are left alone");
+        Check(ShipFiles.Purge(System.IO.Path.Combine(dir, "missing"), now) == 0 && ShipFiles.Purge(null, now) == 0 && ShipFiles.Purge(dir, now, 0) == 0, "ship files: no folder or no limit removes nothing");
+        try { System.IO.Directory.Delete(dir, true); } catch { }
     }
 
     private static void Course()
