@@ -145,11 +145,18 @@ internal static class Program
         }
         string old = F("Old Ship.ini", 31), recent = F("Recent.ini", 29), revived = F("Revived.ini", 90), other = F("notes.txt", 400), deep = F(System.IO.Path.Combine("sub", "Deep.ini"), 400);
         ShipFiles.Touch(revived, now);
-        int n = ShipFiles.Purge(dir, now);
+        int n = ShipFiles.Purge(dir);
         Check(n == 1 && !System.IO.File.Exists(old), "ship files: one not used for 30 days is removed");
         Check(System.IO.File.Exists(recent) && System.IO.File.Exists(revived), "ship files: a recent one, and an old one taken up again, are kept");
         Check(System.IO.File.Exists(other) && System.IO.File.Exists(deep), "ship files: other file types and subfolders are left alone");
-        Check(ShipFiles.Purge(System.IO.Path.Combine(dir, "missing"), now) == 0 && ShipFiles.Purge(null, now) == 0 && ShipFiles.Purge(dir, now, 0) == 0, "ship files: no folder or no limit removes nothing");
+        Check(ShipFiles.Purge(System.IO.Path.Combine(dir, "missing")) == 0 && ShipFiles.Purge(null) == 0 && ShipFiles.Purge(dir, 0) == 0, "ship files: no folder or no limit removes nothing");
+        // time away from the game doesn't count: ages are measured against the newest file, not today
+        System.IO.File.Delete(recent); System.IO.File.Delete(revived);
+        string daily = F("Daily.ini", 400), week = F("Week Before.ini", 407), stale = F("Stale.ini", 431);
+        Check(ShipFiles.Purge(dir) == 1 && System.IO.File.Exists(daily) && System.IO.File.Exists(week) && !System.IO.File.Exists(stale),
+            "ship files: after a long break only what was stale before it is removed");
+        System.IO.File.Delete(week);
+        Check(ShipFiles.Purge(dir) == 0 && System.IO.File.Exists(daily), "ship files: a lone file is never removed, however old");
         try { System.IO.Directory.Delete(dir, true); } catch { }
     }
 

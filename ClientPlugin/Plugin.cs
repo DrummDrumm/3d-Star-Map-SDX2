@@ -66,7 +66,7 @@ public class Plugin : IPlugin
 
     /// <summary>
     /// Each ship its own settings, or one set for all. Turning it off makes the settings in use the set for all ships
-    /// (the ships' files stay on disk); turning it on brings back the seated ship's own when it has a file.
+    /// (the ships' files stay on disk, and none is cleaned up while it is off); turning it on brings back the seated ship's own when it has a file.
     /// </summary>
     public static void SetPerShip(bool on)
     {
@@ -89,7 +89,8 @@ public class Plugin : IPlugin
     {
         Settings = MapSettings.Load(GlobalPath);
         PerShip = Settings.PerShip;
-        int purged = ShipFiles.Purge(ShipsDir, DateTime.UtcNow);
+        // only while each ship has its own settings: with one set for all ships the files aren't in use, and stay as they are
+        int purged = PerShip ? ShipFiles.Purge(ShipsDir) : 0;
         if (purged > 0) Log("settings: removed " + purged + " ship settings file(s) not used for " + ShipFiles.UnusedDays + " days");
         Settings.ApplyLook();
         SidePreview.ApplySettings(Settings);
