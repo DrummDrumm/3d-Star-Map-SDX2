@@ -390,6 +390,40 @@ internal static class Program
                     Check(SideLayout.Covered(spot, up) == 0 && SideLayout.Covered(spot, aim) == 0 && !spot.Contains(728, 187) && !spot.Contains(728, 409),
                         "destination view: moved aside, it stays off the middle of the view (the crosshair)");
                 }
+                {
+                    // the same four panels (as shares of the screen) at other screen shapes and sizes, and window sizes
+                    bool onScreen = true, noWorse = true, clearWhenRoom = true, windowOn = true, windowNoWorse = true, windowSize = true;
+                    foreach (var size in new[] { (1280f, 720f), (1280f, 1024f), (1366f, 768f), (1456f, 819f), (1920f, 1080f), (1920f, 1200f), (2560f, 1080f), (2560f, 1440f), (3440f, 1440f), (3840f, 2160f) })
+                    {
+                        float sw = size.Item1, sh = size.Item2;
+                        var four = new[] { new Box(0.007f * sw, 0.006f * sh, 0.304f * sw, 0.302f * sh), new Box(0.785f * sw, 0.14f * sh, 0.168f * sw, 0.223f * sh),
+                                           new Box(0.646f * sw, 0.607f * sh, 0.165f * sw, 0.388f * sh), new Box(0.007f * sw, 0.753f * sh, 0.206f * sw, 0.232f * sh) };
+                        var mid = new[] { DestView.Aim(sw, sh) };
+                        foreach (float sc in new[] { 0.5f, 1f, 1.5f, 2f })
+                            foreach (string cn in new[] { "TL", "TR", "BL", "BR" })
+                            {
+                                var plain = DestView.Window(sw, sh, sc, cn, "TR", false);
+                                var d = DestView.Window(sw, sh, sc, cn, "TR", false, four, mid);
+                                if (d.X < 0 || d.Y < 0 || d.Right > sw || d.Bottom > sh || Math.Abs(d.W - plain.W) > 0.5f) onScreen = false;
+                                if (SideLayout.Covered(d, four) > SideLayout.Covered(plain, four) + 0.5f) noWorse = false;
+                                if (sc <= 1f && SideLayout.Covered(d, four) > 0) clearWhenRoom = false;
+                            }
+                        foreach (float sc in new[] { 0.5f, 1f, 1.5f })
+                            foreach (bool lf in new[] { false, true })
+                            {
+                                var plain = SideLayout.Box(sw, sh, sc, lf, 40);
+                                var wb = SideLayout.Box(sw, sh, sc, lf, 40, four);
+                                if (wb.X < 0 || wb.Y < 0 || wb.Right > sw || wb.Bottom > sh) windowOn = false;
+                                if (SideLayout.Covered(wb, four) > SideLayout.Covered(plain, four) + 0.5f) windowNoWorse = false;
+                                if (wb.W > plain.W + 0.5f && wb.W > SideLayout.Box(sw, sh, sc, !lf, 40).W + 0.5f) windowSize = false;
+                            }
+                    }
+                    Check(onScreen, "destination view: at ten screen sizes and four window sizes it stays on screen and keeps its size");
+                    Check(noWorse, "destination view: at every size, moving never leaves more of it covered than staying");
+                    Check(clearWhenRoom, "destination view: at every screen size, up to its normal size it finds a spot clear of four panels");
+                    Check(windowOn && windowSize, "map window: at ten screen sizes it stays on screen and never grows");
+                    Check(windowNoWorse, "map window: at every size, moving never leaves more of it covered than staying");
+                }
                 // 1456 x 819 as tested: a panel top right over the window, a picture top left
                 var w0 = SideLayout.Box(1456, 819, 1, false, 0);
                 var both = new[] { new Box(1143, 115, 245, 183), new Box(10, 5, 443, 247) };
