@@ -285,12 +285,32 @@ internal static class SidePreview
         {
             bool mapUp = drawn && Visible && !PipHidden && GivenUp == null;
             if (s.Pip || InPip) AddArea(list, "Pinned map", SideLayout.Pip(w, h, s.PipSize, s.PipCorner), mapUp && InPip, w, h);
-            AddArea(list, "Map window (N list)", SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, scene.Strip), mapUp && !InPip, w, h);
+            AddArea(list, "Map window (N list)", SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, scene.Strip, SDX2_SystemMap.HudAreas.Taken(w, h)), mapUp && !InPip, w, h);
             return;
         }
         var dest = DestinationView.Shown;
         if (s.DestView)
-            AddArea(list, "Destination view", dest.W > 0 ? dest : DestView.Window(w, h, s.DestViewSize, s.DestViewCorner, s.PipCorner, PipOnScreen), dest.W > 0, w, h);
+            AddArea(list, "Destination view", dest.W > 0 ? dest : DestWindow(w, h), dest.W > 0, w, h);
+    }
+
+    private static readonly List<Box> destTaken = new List<Box>();
+    private static readonly List<Box> destSoft = new List<Box>();
+
+    /// <summary>Where the destination view goes in its own corner: clear of the other plugins' panels that are up, of the pinned map and of the map window.</summary>
+    public static Box DestWindow(float w, float h)
+    {
+        var s = Plugin.Settings;
+        destTaken.Clear();
+        destTaken.AddRange(SDX2_SystemMap.HudAreas.Taken(w, h));
+        if (destTaken.Count > 0 && PipOnScreen) destTaken.Add(SideLayout.Pip(w, h, s.PipSize, s.PipCorner));
+        // the map's own side window while it is up (it may itself have moved to the only free space)
+        if (s.AvoidPanels && Visible && !PipHidden && !InPip && GivenUp == null && Plugin.Now - hudDrawnAt < 0.5) destTaken.Add(WindowBox());
+        // once it has to move it also keeps off the game's own HUD, and off the middle of the view where the crosshair
+        // and the ship's heading marks are (it never moves out of its own corner for these)
+        destSoft.Clear();
+        destSoft.AddRange(SDX2_SystemMap.HudAreas.GameHud(w, h));
+        if (s.AvoidPanels) destSoft.Add(DestView.Aim(w, h));
+        return DestView.Window(w, h, s.DestViewSize, s.DestViewCorner, s.PipCorner, PipOnScreen, destTaken, destSoft);
     }
 
     private static void AddArea(List<VRage.MyTuple<string, VRageMath.Vector4, bool>> list, string name, Box b, bool visible, float w, float h)
@@ -303,7 +323,7 @@ internal static class SidePreview
         var full = MyGuiManager.GetFullscreenRectangle();
         var s = Plugin.Settings;
         return InPip ? SideLayout.Pip(full.Width, full.Height, s.PipSize, s.PipCorner)
-            : SideLayout.Box(full.Width, full.Height, s.PreviewSize, s.PreviewLeft, scene.Strip);
+            : SideLayout.Box(full.Width, full.Height, s.PreviewSize, s.PreviewLeft, scene.Strip, SDX2_SystemMap.HudAreas.Taken(full.Width, full.Height));
     }
 
     /// <summary>Picture-in-picture on or off (Alt+key, the cockpit toolbar action). Returns the message to show.</summary>

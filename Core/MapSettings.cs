@@ -21,6 +21,8 @@ public sealed class MapSettings
     public bool ShowMapWithNav = true;
     /// <summary>Preview window beside the N list: right (default) or left.</summary>
     public bool PreviewLeft = false;
+    /// <summary>The map window and the destination view move aside from other plugins' HUD panels that are up.</summary>
+    public bool AvoidPanels = true;
     public float PreviewSize = 1f;
     /// <summary>The side preview stays centred on your ship (its FOLLOW button). On at the start of each session; not saved.</summary>
     public bool PreviewFollow = true;
@@ -145,6 +147,7 @@ public sealed class MapSettings
                     case "Ultra": s.Ultra = B(v, false); break;
                     case "DefaultGridKm": s.DefaultGridKm = NearestGrid(D(v, DefaultGridDefault)); break;
                     case "PreviewLeft": s.PreviewLeft = B(v, false); break;
+                    case "AvoidPanels": s.AvoidPanels = B(v, true); break;
                     case "PreviewSize": s.PreviewSize = (float)D(v, 1); break;
                     case "Pip": s.Pip = B(v, false); break;
                     case "FixSpeedometer": s.FixSpeedometer = B(v, true); break;
@@ -225,7 +228,7 @@ public sealed class MapSettings
         L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen);
         L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenLast", SecondScreenLast);
         L("SecondScreenMode", SecondScreenMode); L("SecondScreenWindow", SecondScreenWindow);
-        L("OnlyInCockpit", OnlyInCockpit); L("FollowHeading", FollowHeading); L("ShipIconFromShip", ShipIconFromShip); L("ShipIconSide", ShipIconSide); L("PerShip", PerShip); L("Ultra", Ultra); L("DefaultGridKm", DefaultGridKm); L("ShowMapWithNav", ShowMapWithNav); L("PreviewLeft", PreviewLeft); L("PreviewSize", PreviewSize); L("Theme", Theme);
+        L("OnlyInCockpit", OnlyInCockpit); L("AvoidPanels", AvoidPanels); L("FollowHeading", FollowHeading); L("ShipIconFromShip", ShipIconFromShip); L("ShipIconSide", ShipIconSide); L("PerShip", PerShip); L("Ultra", Ultra); L("DefaultGridKm", DefaultGridKm); L("ShowMapWithNav", ShowMapWithNav); L("PreviewLeft", PreviewLeft); L("PreviewSize", PreviewSize); L("Theme", Theme);
         L("Pip", Pip); L("FixSpeedometer", FixSpeedometer); L("PipCorner", PipCorner); L("PipSize", PipSize); L("PipThirdPerson", PipThirdPerson); L("PipSpeedZoom", PipSpeedZoom); L("DestView", DestView); L("DestViewCorner", DestViewCorner); L("DestViewSize", DestViewSize); L("DestViewRangeKm", DestViewRangeKm); L("DestViewReplacesMap", DestViewReplacesMap); L("FeedNoise", FeedNoise);
         L("Yaw", Yaw); L("Pitch", Pitch);
         L("Grid", Options.Grid); L("Orbits", Options.Orbits); L("Sectors", Options.Sectors); L("Stations", Options.Stations);

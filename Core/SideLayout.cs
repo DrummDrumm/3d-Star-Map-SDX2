@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SDX2_SystemMap;
 
@@ -52,15 +53,73 @@ public static class SideLayout
         return new Box(x, y, w, h);
     }
 
+    /// <summary>How much of a box other things cover: the summed overlap with each, in square pixels (0 = clear of them all).</summary>
+    public static float Covered(Box b, IReadOnlyList<Box> taken)
+    {
+        float sum = 0;
+        if (taken == null) return 0;
+        foreach (var t in taken)
+        {
+            float w = Math.Min(b.Right, t.Right) - Math.Max(b.X, t.X), h = Math.Min(b.Bottom, t.Bottom) - Math.Max(b.Y, t.Y);
+            if (w > 0 && h > 0) sum += w * h;
+        }
+        return sum;
+    }
+
+    /// <summary>
+    /// The side window clear of what else is drawn on the HUD. Covered where it is, it slides up or down beside the list
+    /// to a clear spot, shrinking as far as <see cref="MinFit"/> of its size to find one; the side of the list where it
+    /// stays largest wins (its own side on a tie). With no clear spot on either side it stays where less of it is covered.
+    /// </summary>
+    public static Box Box(float screenW, float screenH, float scale, bool left, float strip, IReadOnlyList<Box> taken)
+    {
+        var own = Box(screenW, screenH, scale, left, strip);
+        if (taken == null || taken.Count == 0 || Covered(own, taken) <= 0) return own;
+        Box best = own; float bestFit = 0;
+        foreach (bool side in new[] { left, !left })
+            for (float fit = 1f; fit >= MinFit - 0.001f; fit -= 0.05f)
+            {
+                var b = Box(screenW, screenH, scale, side, strip, fit);
+                if (!Slide(ref b, taken, screenH)) continue;
+                if (fit > bestFit + 0.001f) { bestFit = fit; best = b; }
+                break;
+            }
+        if (bestFit > 0) return best;
+        var other = Box(screenW, screenH, scale, !left, strip);
+        return Covered(other, taken) < Covered(own, taken) ? other : own;
+    }
+
+    /// <summary>The smallest the side window gets to fit between other panels, as a share of its set size.</summary>
+    public const float MinFit = 0.6f;
+
+    /// <summary>Moves a box up or down to the clear spot nearest where it is; false if there is none on screen.</summary>
+    private static bool Slide(ref Box b, IReadOnlyList<Box> taken, float screenH)
+    {
+        if (Covered(b, taken) <= 0) return true;
+        float margin = screenH * 0.022f, gap = screenH * 0.01f, at = b.Y, bestY = float.NaN;
+        foreach (var t in taken)
+            foreach (float y in new[] { t.Bottom + gap, t.Y - gap - b.H })
+            {
+                if (y < margin || y + b.H > screenH - margin) continue;
+                if (Covered(new Box(b.X, y, b.W, b.H), taken) > 0) continue;
+                if (float.IsNaN(bestY) || Math.Abs(y - at) < Math.Abs(bestY - at)) bestY = y;
+            }
+        if (float.IsNaN(bestY)) return false;
+        b.Y = bestY;
+        return true;
+    }
+
     /// <summary>The side window: right of the list (or left with left = true), its map 70% of the screen tall. scale = user size factor.
     /// strip = the info strip that hangs below the map (MapScene.Strip): the window grows by it, staying centred and on screen.</summary>
-    public static Box Box(float screenW, float screenH, float scale, bool left = false, float strip = 0)
+    public static Box Box(float screenW, float screenH, float scale, bool left = false, float strip = 0) => Box(screenW, screenH, scale, left, strip, 1f);
+
+    private static Box Box(float screenW, float screenH, float scale, bool left, float strip, float fit)
     {
         var list = FnbList(screenW, screenH);
         float margin = screenH * 0.022f, gap = screenH * 0.022f;
         float room = left ? list.X - gap - margin : screenW - list.Right - gap - margin;
         float w = Math.Max(240, Math.Min(room, screenH * 0.75f) * Math.Max(0.5f, Math.Min(1.5f, scale)));
-        w = Math.Min(w, Math.Max(240, room));
+        w = Math.Min(w, Math.Max(240, room)) * fit; // (fit: shrunk to sit between other panels)
         float h = Math.Min(screenH * 0.7f, w * 1.15f);
         float x = left ? list.X - gap - w : list.Right + gap;
         h = Math.Min(h + Math.Max(0, strip), screenH - 2 * margin);

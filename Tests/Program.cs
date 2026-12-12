@@ -363,6 +363,49 @@ internal static class Program
             Check(moved.X < 960 && Math.Abs(moved.Y - dv.Y) < 0.5f, "destination view: the pinned map's corner taken = the other side");
             var kept = DestView.Window(1920, 1080, 1, "TR", "TR", false);
             Check(kept.Right > 960, "destination view: the map not pinned = its own corner");
+            {
+                var pip = new[] { new Box(20, 100, 576, 324) }; // another plugin's picture, top left
+                var aside = DestView.Window(1920, 1080, 1, "TL", "TR", false, pip);
+                Check(aside.X > 960 && Math.Abs(aside.Y - dv.Y) < 0.5f && SideLayout.Covered(aside, pip) == 0, "destination view: another panel in its corner = the other side");
+                var down = DestView.Window(1920, 1080, 1, "TL", "TR", true, pip);
+                Check(down.X < 960 && down.Y > 540, "destination view: its corner taken and the pinned map beside it = the row below");
+                Check(DestView.Window(1920, 1080, 1, "BR", "TR", false, pip).Equals(DestView.Window(1920, 1080, 1, "BR", "TR", false)), "destination view: a panel elsewhere leaves it in its corner");
+                var all = new[] { new Box(0, 0, 1920, 400), new Box(0, 400, 960, 680), new Box(960, 400, 960, 300) };
+                var least = DestView.Window(1920, 1080, 1, "TL", "TR", false, all);
+                Check(least.X > 960 && least.Y > 540, "destination view: three corners taken = the free one");
+                // every corner has a panel in it, the middle of the top edge is free
+                var corners = new[] { new Box(0, 0, 600, 400), new Box(1320, 0, 600, 400), new Box(0, 600, 600, 480), new Box(1500, 600, 420, 480) };
+                var between = DestView.Window(1920, 1080, 1, "TL", "TR", false, corners);
+                Check(SideLayout.Covered(between, corners) == 0 && between.X > 600 && between.Y < 300 && between.Right <= 1920 && between.Bottom <= 1080,
+                    "destination view: a panel in every corner = the free spot nearest its own");
+                var hud = new[] { new Box(1400, 850, 520, 230) }; // the game's ship status, bottom right
+                var offHud = DestView.Window(1920, 1080, 1, "TL", "TR", false, new[] { pip[0], new Box(1320, 0, 600, 400), new Box(0, 600, 600, 480) }, hud);
+                Check(SideLayout.Covered(offHud, hud) == 0 && SideLayout.Covered(offHud, pip) == 0, "destination view: moved aside, it keeps off the game's HUD too");
+                Check(DestView.Window(1920, 1080, 1, "BR", "TR", false, pip, hud).Equals(DestView.Window(1920, 1080, 1, "BR", "TR", false)), "destination view: left in its corner, the game's HUD doesn't move it");
+                {
+                    // as tested at 1456 x 819: a picture top left, the map window under it, panels top right and in both bottom corners
+                    var up = new[] { new Box(10, 5, 443, 247), new Box(205, 258, 278, 354), new Box(1143, 115, 245, 183), new Box(940, 497, 240, 318), new Box(10, 617, 300, 190) };
+                    var aim = new[] { DestView.Aim(1456, 819) };
+                    var spot = DestView.Window(1456, 819, 1, "TL", "TR", false, up, aim);
+                    Check(SideLayout.Covered(spot, up) == 0 && SideLayout.Covered(spot, aim) == 0 && !spot.Contains(728, 187) && !spot.Contains(728, 409),
+                        "destination view: moved aside, it stays off the middle of the view (the crosshair)");
+                }
+                // 1456 x 819 as tested: a panel top right over the window, a picture top left
+                var w0 = SideLayout.Box(1456, 819, 1, false, 0);
+                var both = new[] { new Box(1143, 115, 245, 183), new Box(10, 5, 443, 247) };
+                var fitted = SideLayout.Box(1456, 819, 1, false, 0, both);
+                Check(SideLayout.Covered(w0, both) > 0 && SideLayout.Covered(fitted, both) == 0 && fitted.X > 728 && fitted.Bottom <= 819 && fitted.W >= w0.W * SideLayout.MinFit - 0.5f,
+                    "map window: panels on both sides = it slides or shrinks to a clear spot on its own side");
+                var wall = new[] { new Box(1040, 0, 416, 819), new Box(0, 0, 440, 400) };
+                var crossed = SideLayout.Box(1456, 819, 1, false, 0, wall);
+                Check(crossed.Right < 728 && SideLayout.Covered(crossed, wall) == 0, "map window: its side walled off = a clear spot on the other side");
+                var right = SideLayout.Box(1920, 1080, 1, false, 0);
+                var panel = new[] { new Box(right.X + 40, right.Y + 40, 300, 300) };
+                var flipped = SideLayout.Box(1920, 1080, 1, false, 0, panel);
+                Check(flipped.Right < 960 && flipped.Equals(SideLayout.Box(1920, 1080, 1, true, 0)), "map window: a panel on its side of the list = the other side");
+                Check(SideLayout.Box(1920, 1080, 1, false, 0, new Box[0]).Equals(right) && SideLayout.Box(1920, 1080, 1, false, 0, new[] { new Box(0, 0, 1920, 1080) }).Equals(right),
+                    "map window: nothing in the way, or both sides covered alike = its own side");
+            }
             var dvBig = DestView.Window(1920, 1080, 2, "BL", "TR", true); var dvSmall = DestView.Window(1920, 1080, 0.5f, "BL", "TR", true);
             Check(dvBig.W > dvSmall.W && dvBig.Bottom <= 1080 && dvBig.W <= 1920 * 0.45f + 0.5f, "destination view: size factor, still on screen");
             foreach (var fr in new[] { dv, dvBig, dvSmall })

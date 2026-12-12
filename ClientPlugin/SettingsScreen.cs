@@ -253,6 +253,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
                 SidePreview.Reframe();
             });
         Section("SCREEN LAYOUT");
+        Check("Keep clear of other panels", "The map window beside the N list and the destination view move, or the map window shrinks, to a free spot while another Protogen Systems plugin's panel is drawn where they would go. Off: they stay where they are set.",
+            s.AvoidPanels, v => s.AvoidPanels = v);
         {
             // the screen in small: where the map's windows sit, and the other plugins' panels, so they can be kept apart
             const string tip = "The screen in small. Filled: where the map's own windows sit (faint while not shown). Blue outlines: the HUD panels of the other Protogen Systems plugins that are loaded; each is moved in its own plugin's settings. Dashed: what only comes up for a while. Grey: the game's own HUD (in a world).";
@@ -606,7 +608,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
     private void ResetDefaults()
     {
         var s = Plugin.Settings; var d = new MapSettings();
-        s.OnlyInCockpit = d.OnlyInCockpit; s.ShowMapWithNav = d.ShowMapWithNav; s.FollowHeading = d.FollowHeading; s.PreviewLeft = d.PreviewLeft;
+        s.OnlyInCockpit = d.OnlyInCockpit; s.ShowMapWithNav = d.ShowMapWithNav; s.FollowHeading = d.FollowHeading; s.PreviewLeft = d.PreviewLeft; s.AvoidPanels = d.AvoidPanels;
         s.PreviewSize = d.PreviewSize; s.DefaultGridKm = d.DefaultGridKm; MapScene.DefaultGridKm = d.DefaultGridKm; s.Theme = d.Theme; s.Palettes.Clear(); s.Colors.Clear(); s.ApplyLook();
         s.ShipIconFromShip = d.ShipIconFromShip; MapScene.ShipIconFromShip = d.ShipIconFromShip; s.ShipIconSide = d.ShipIconSide; OwnShipIcon.Refresh(); s.Ultra = d.Ultra; SidePreview.ApplyQuality(d.Ultra);
         s.PipCorner = d.PipCorner; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);

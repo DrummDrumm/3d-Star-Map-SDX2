@@ -83,6 +83,8 @@ no keys, no map, no toolbar actions, no speed-dial fix. Only its settings window
   reads the pick and never changes it.
 - **Destination view:** within range of the destination (10 km by default), a camera picture of it appears in a
   corner.
+- **Keeping clear:** while another Protogen Systems plugin draws a HUD panel where the map window or the
+  destination view would go, they move or shrink to a free spot (Settings, Map, *Keep clear of other panels*).
 - **Toolbar:** *pin the map* and *full map* can be put on a cockpit's toolbar.
 
 **Controller.** RB + Select opens the full-screen map (again closes it). The key help at the bottom shows the
@@ -224,6 +226,7 @@ Everything is kept in `%AppData%\SpaceEngineers\Storage\SDX2_SystemMap.ini` (the
 - `ShipIconFromShip`, `ShipIconSide` (`-1` auto, `0` top, `1` right, `2` bottom, `3` left), `PerShip` (on; read from the main file only);
 - `DestView` (on), `DestViewRangeKm` (10; 1–30), `DestViewReplacesMap` (off), `DestViewCorner` (`TL`), `DestViewSize`
   (0.5–2), `FeedNoise` (on): the destination view;
+- `AvoidPanels` (on): the map window and the destination view move aside from other plugins' panels;
 - the camera angle and the layer toggles.
 
 Settings from older versions that no longer exist (route limits, the burn guide and so on) are ignored.

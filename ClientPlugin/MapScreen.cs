@@ -62,6 +62,7 @@ internal sealed class MapScreen : MyGuiScreenBase
         mouse.Turning = () => Turning;
     }
 
+    // Virtual Displays and Damage Control hide their HUD panels while this screen has the focus, and know it by this name: keep it
     public override string GetFriendlyName() => "SDX2SystemMap";
 
     /// <summary>K: the next look (Classic, Tachi, UNN, Belter), saved.</summary>

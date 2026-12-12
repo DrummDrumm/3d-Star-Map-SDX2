@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace SDX2_SystemMap;
 
@@ -50,11 +51,49 @@ public static class DestView
 
     /// <summary>
     /// The window: 16:9, a corner of the screen, never on the pinned map's corner (it takes the other side's).
+    /// taken: what else is drawn on the HUD that it keeps clear of (other plugins' panels; the pinned map). While one
+    /// is in its corner it goes to a free corner (the other side, the other row, the far one), or failing that to the
+    /// free spot nearest its corner; with no free spot, where the least of it is covered. soft: what it only avoids
+    /// once it has to move (the game's own HUD), counted a quarter as much when nothing is free.
     /// </summary>
-    public static Box Window(float screenW, float screenH, float scale, string corner, string mapCorner, bool mapPinned)
+    public static Box Window(float screenW, float screenH, float scale, string corner, string mapCorner, bool mapPinned,
+        IReadOnlyList<Box> taken = null, IReadOnlyList<Box> soft = null)
     {
         string c = SideLayout.Corner(corner) ?? "TL";
         if (mapPinned && c == SideLayout.Corner(mapCorner)) c = c[0] + (c[1] == 'L' ? "R" : "L");
+        var own = InCorner(screenW, screenH, scale, c);
+        if (taken == null || taken.Count == 0 || SideLayout.Covered(own, taken) <= 0) return own;
+        float Cost(Box b) => 4 * SideLayout.Covered(b, taken) + SideLayout.Covered(b, soft);
+        string side = c[0] + (c[1] == 'L' ? "R" : "L"), row = (c[0] == 'T' ? "B" : "T") + c[1], far = (c[0] == 'T' ? "B" : "T") + side[1];
+        Box best = own; float least = Cost(own), bestDist = 0;
+        foreach (string k in new[] { side, row, far })
+        {
+            if (mapPinned && k == SideLayout.Corner(mapCorner)) continue; // (the pinned map's corner stays its own)
+            var b = InCorner(screenW, screenH, scale, k);
+            float cost = Cost(b);
+            if (cost <= 0) return b;
+            if (cost < least) { least = cost; best = b; bestDist = Dist(b, own); }
+        }
+        // no free corner: anywhere between the corners, the nearest free spot (or the least covered)
+        var tl = InCorner(screenW, screenH, scale, "TL"); var br = InCorner(screenW, screenH, scale, "BR");
+        const int nx = 24, ny = 12;
+        for (int iy = 0; iy <= ny; iy++)
+            for (int ix = 0; ix <= nx; ix++)
+            {
+                var b = new Box(tl.X + (br.X - tl.X) * ix / nx, tl.Y + (br.Y - tl.Y) * iy / ny, own.W, own.H);
+                float cost = Cost(b), dist = Dist(b, own);
+                if (cost < least || (cost == least && dist < bestDist)) { least = cost; best = b; bestDist = dist; }
+            }
+        return best;
+    }
+
+    /// <summary>The middle of the view, where the player aims: the crosshair, and above it the heading marks seen from behind the ship.</summary>
+    public static Box Aim(float screenW, float screenH) => new Box(screenW / 2 - screenH * 0.16f, screenH * 0.1f, screenH * 0.32f, screenH * 0.55f);
+
+    private static float Dist(Box a, Box b) => Math.Abs(a.X - b.X) + Math.Abs(a.Y - b.Y);
+
+    private static Box InCorner(float screenW, float screenH, float scale, string c)
+    {
         float s = Math.Max(0.5f, Math.Min(2f, scale));
         float w = Math.Min(screenW * 0.45f, screenH * 0.36f * s), h = w * 9f / 16f;
         float margin = screenH * 0.02f;

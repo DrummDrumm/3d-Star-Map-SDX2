@@ -101,7 +101,7 @@ internal static class DestinationView
             var full = MyGuiManager.GetFullscreenRectangle();
             // in the map preview's place when it gave it up this frame, else in its own corner
             var box = SidePreview.GivenUp is Box given ? given
-                : DestView.Window(full.Width, full.Height, s.DestViewSize, s.DestViewCorner, s.PipCorner, SidePreview.PipOnScreen);
+                : SidePreview.DestWindow(full.Width, full.Height);
             Shown = box;
             float u = DestView.Unit(box), cutS = MapScene.CutSmall(u), cutB = MapScene.CutBig(u);
             var pic = DestView.Picture(box, u, cutS, cutB);

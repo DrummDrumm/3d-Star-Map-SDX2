@@ -46,6 +46,41 @@ internal static class HudAreas
         return temporary;
     }
 
+    private static readonly List<Box> taken = new List<Box>();
+    private static readonly List<Box> noBoxes = new List<Box>();
+    private static double takenAt = double.MinValue;
+
+    /// <summary>
+    /// Where the other plugins draw on the HUD right now, in pixels, for the map's windows to keep clear of (off with the
+    /// setting: none). Not the game's own HUD, which the windows' places already allow for, and not what fills the screen.
+    /// Asked a few times a second, not every frame.
+    /// </summary>
+    public static List<Box> Taken(float w, float h)
+    {
+        if (!Plugin.Settings.AvoidPanels || w <= 0 || h <= 0) return noBoxes;
+        double now = Plugin.Now;
+        if (now - takenAt < 0.25 && now >= takenAt) return taken;
+        takenAt = now;
+        taken.Clear(); gameHud.Clear();
+        foreach (var a in Others())
+        {
+            var r = a.Item3;
+            if (!a.Item4 || r.Z <= 0 || r.W <= 0 || r.Z * r.W > 0.9f) continue;
+            if (a.Item1 != HudAreasVanilla.Owner) taken.Add(new Box(r.X * w, r.Y * h, r.Z * w, r.W * h));
+            else if (a.Item2 != "Chat") gameHud.Add(new Box(r.X * w, r.Y * h, r.Z * w, r.W * h)); // (the chat's box is mostly empty)
+        }
+        return taken;
+    }
+
+    private static readonly List<Box> gameHud = new List<Box>();
+
+    /// <summary>The game's own HUD parts drawn right now, in pixels: what a window that has to move aside also keeps off.</summary>
+    public static List<Box> GameHud(float w, float h)
+    {
+        Taken(w, h);
+        return Plugin.Settings.AvoidPanels ? gameHud : noBoxes;
+    }
+
     /// <summary>The other plugins' areas now: (owner, name, rect, drawn right now, where the player moves it or "", temporary).</summary>
     public static List<MyTuple<string, string, Vector4, bool, string, bool>> Others()
     {
