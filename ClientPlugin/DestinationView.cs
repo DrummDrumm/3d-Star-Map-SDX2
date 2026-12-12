@@ -312,16 +312,15 @@ internal static class DestinationView
     private static bool patched;
     private static string failed;
 
-    /// <summary>Once, from Plugin.Init (before the first frame, so no patch lands while the renderer runs).</summary>
+    /// <summary>
+    /// Once, from Plugin.Init: the patches on the renderer's own steps. They do nothing until the view draws, and
+    /// patching them this early keeps them from being built into anyone's copy of a larger method.
+    /// </summary>
     public static void Init()
     {
-        if (patched) return;
+        if (patched || failed != null) return;
         try
         {
-            var draw = AccessTools.Method(typeof(MyRender11), "DrawGameScene");
-            if (draw == null) throw new MissingMethodException("MyRender11.DrawGameScene");
-            harmony.CreateReversePatcher(draw, new HarmonyMethod(typeof(DestinationView), nameof(DrawGameSceneOriginal))).Patch();
-            harmony.Patch(draw, postfix: new HarmonyMethod(typeof(DestinationView), nameof(DrawGameScenePostfix)));
             var skip = new HarmonyMethod(typeof(DestinationView), nameof(SkipWhileDrawing));
             foreach (var m in new[]
                      {
@@ -345,14 +344,33 @@ internal static class DestinationView
             if (prepare != null) harmony.Patch(prepare, prefix: new HarmonyMethod(typeof(DestinationView), nameof(PrepareQueriesPrefix)));
             var depth = AccessTools.Method(typeof(MyDepthStencilManager), nameof(MyDepthStencilManager.CreateDepthStencil));
             if (depth != null) harmony.Patch(depth, transpiler: new HarmonyMethod(typeof(DestinationView), nameof(DepthStencilTranspiler)));
+        }
+        catch (Exception e) { Fail(e); }
+    }
+
+    /// <summary>
+    /// Once, from the plugin's first update: the patch on DrawGameScene itself, a large per-frame method. Made after
+    /// every plugin's Init, so the small renderer methods it calls already carry the patches other plugins gave them.
+    /// </summary>
+    public static void InitLate()
+    {
+        if (patched || failed != null) return;
+        try
+        {
+            var draw = AccessTools.Method(typeof(MyRender11), "DrawGameScene");
+            if (draw == null) throw new MissingMethodException("MyRender11.DrawGameScene");
+            harmony.CreateReversePatcher(draw, new HarmonyMethod(typeof(DestinationView), nameof(DrawGameSceneOriginal))).Patch();
+            harmony.Patch(draw, postfix: new HarmonyMethod(typeof(DestinationView), nameof(DrawGameScenePostfix)));
             patched = true;
         }
-        catch (Exception e)
-        {
-            failed = e.GetType().Name;
-            Plugin.Log("destination view: hooking the renderer failed, the view will say so: " + e);
-            try { harmony.UnpatchAll(harmony.Id); } catch { }
-        }
+        catch (Exception e) { Fail(e); }
+    }
+
+    private static void Fail(Exception e)
+    {
+        failed = e.GetType().Name;
+        Plugin.Log("destination view: hooking the renderer failed, the view will say so: " + e);
+        try { harmony.UnpatchAll(harmony.Id); } catch { }
     }
 
     public static void Dispose()

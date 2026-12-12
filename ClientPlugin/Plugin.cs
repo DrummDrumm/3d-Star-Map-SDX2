@@ -97,15 +97,37 @@ public class Plugin : IPlugin
         try
         {
             harmony = new Harmony(Id);
-            harmony.PatchAll(typeof(Plugin).Assembly);
+            harmony.PatchAll(typeof(Plugin).Assembly); // small game methods only: see PatchLate
             DestinationView.Init();
         }
         catch (Exception e) { Log("patching failed, the map won't draw: " + e); }
         HudAreas.Load();
     }
 
+    /// <summary>
+    /// The patches on large per-frame game methods, made at the first update instead of in Init. Patching one compiles
+    /// it at once, and the runtime may build the small game methods it calls into that copy; a plugin whose Init runs
+    /// later and patches one of those would then never see its patch run. By the first update every plugin's Init is done.
+    /// </summary>
+    private static void PatchLate()
+    {
+        try
+        {
+            var input = AccessTools.Method(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.HandleUnhandledInput));
+            harmony.Patch(input, prefix: new HarmonyMethod(typeof(GamePlayInputPatch), nameof(GamePlayInputPatch.Prefix)));
+            harmony.Patch(input, prefix: new HarmonyMethod(typeof(GamePlayEscapePatch), nameof(GamePlayEscapePatch.Prefix)));
+            harmony.Patch(AccessTools.Method(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.Draw)),
+                postfix: new HarmonyMethod(typeof(GamePlayDrawPatch), nameof(GamePlayDrawPatch.Postfix)));
+        }
+        catch (Exception e) { Log("patching failed, the map won't draw: " + e); }
+        DestinationView.InitLate();
+    }
+
+    private static bool latePatched;
+
     public void Update()
     {
+        if (!latePatched) { latePatched = true; if (harmony != null) PatchLate(); }
         try
         {
             if (Sandbox.Game.World.MySession.Static == null) return;
@@ -155,11 +177,13 @@ public class Plugin : IPlugin
     }
 }
 
-/// <summary>Draws the side preview after the game screen, on the main thread (session components draw on a worker task).</summary>
-[HarmonyPatch(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.Draw))]
+/// <summary>
+/// Draws the side preview after the game screen, on the main thread (session components draw on a worker task).
+/// A postfix on MyGuiScreenGamePlay.Draw, applied by Plugin.PatchLate.
+/// </summary>
 internal static class GamePlayDrawPatch
 {
-    private static void Postfix(bool __result)
+    internal static void Postfix(bool __result)
     {
         if (!__result || !WorldGate.Active) return;
         if (Perf.BeginDraw()) // (a debugging tool: off unless its file exists)
@@ -171,11 +195,13 @@ internal static class GamePlayDrawPatch
     }
 }
 
-/// <summary>Esc, or B on a controller, closes the map window first; only with none up does it reach the pause menu.</summary>
-[HarmonyPatch(typeof(MyGuiScreenGamePlay), nameof(MyGuiScreenGamePlay.HandleUnhandledInput))]
+/// <summary>
+/// Esc, or B on a controller, closes the map window first; only with none up does it reach the pause menu.
+/// A prefix on MyGuiScreenGamePlay.HandleUnhandledInput, applied by Plugin.PatchLate.
+/// </summary>
 internal static class GamePlayEscapePatch
 {
-    private static bool Prefix()
+    internal static bool Prefix()
     {
         try
         {

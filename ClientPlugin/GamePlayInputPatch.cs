@@ -7,11 +7,11 @@ namespace SDX2_SystemMap;
 /// While the buttons under the N list have the controller (<see cref="SidePreview.PadInput"/>), the game screen's own
 /// input is skipped: A, B, the D-pad and the sticks don't reach the ship, the character or the toolbar. The ship is
 /// told to hold still (as the game does while its input is off).
+/// A prefix on MyGuiScreenGamePlay.HandleUnhandledInput, applied by Plugin.PatchLate.
 /// </summary>
-[HarmonyPatch(typeof(Sandbox.Game.Gui.MyGuiScreenGamePlay), nameof(Sandbox.Game.Gui.MyGuiScreenGamePlay.HandleUnhandledInput))]
 internal static class GamePlayInputPatch
 {
-    private static bool Prefix()
+    internal static bool Prefix()
     {
         try
         {
