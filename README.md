@@ -196,7 +196,7 @@ list, where you pick the map). Its pages are Map, Keys, Look, Destination view a
 
 **Settings for: Each ship / All ships** (bottom left of the settings window). With **Each ship**, every ship you sit
 in keeps its own settings (keys, look, colours, icon side and the rest) in
-`Storage\SDX2_SystemMap_Ships\<ship name>.ini`; a ship's file last used 30 days or more before your most recently used ship is deleted when the plugin starts (sitting in the ship counts as use; time away from the game doesn't count, and nothing is deleted while **All ships** is selected), so the
+`Storage\SDX2_SystemMap_Ships\<ship name>.ini`; a ship's file last used 30 days or more before your most recently used ship is deleted when the plugin starts (sitting in the ship counts as use; the 30 days are counted back from the ship you used last, not from today, and nothing is deleted while **All ships** is selected), so the
 folder does not grow without end; a ship seen for the first time, or again after that, starts from the set for all ships, and
 on foot the last ship's settings stay in use. **All ships** makes the settings on screen the one set used everywhere;
 the ships' own files stay on disk and come back when you switch to **Each ship** again. Ships are told apart by

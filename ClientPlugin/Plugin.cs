@@ -91,7 +91,7 @@ public class Plugin : IPlugin
         PerShip = Settings.PerShip;
         // only while each ship has its own settings: with one set for all ships the files aren't in use, and stay as they are
         int purged = PerShip ? ShipFiles.Purge(ShipsDir) : 0;
-        if (purged > 0) Log("settings: removed " + purged + " ship settings file(s) not used for " + ShipFiles.UnusedDays + " days");
+        if (purged > 0) Log("settings: removed " + purged + " ship settings file(s) last used " + ShipFiles.UnusedDays + " days or more before the most recently used ship");
         Settings.ApplyLook();
         SidePreview.ApplySettings(Settings);
         try
