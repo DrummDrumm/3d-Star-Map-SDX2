@@ -187,6 +187,22 @@ internal static class Program
         Check(hit == mars && Math.Abs(when - 1000) < 1, "course: flying straight at a world, it is hit when its surface is reached");
         Check(ShipCourse.Hit(from, new V3(1000, 0, 0), 3600, out _) == null && ShipCourse.Hit(from, new V3(-1000, 0, 0), 900, out _) == null
             && ShipCourse.Hit(from, new V3(0, 1000, 0), 3600, out _) == null, "course: flying away, past it or not there within the time is clear");
+
+        var burn = new ShipBurn();
+        burn.Record("A", new V3(1000, 0, 0), 0);
+        Check(!burn.Retro(out _, out _, out _), "burn: nothing is known from one reading");
+        for (int i = 1; i <= 40; i++) burn.Record("A", new V3(1000 - i * 0.25 * 10, 0, 0), i * 0.25); // 10 m/s² against the course
+        Check(burn.Retro(out double dec, out double stopS, out double stopM) && Math.Abs(dec - 10) < 0.01 && Math.Abs(stopS - 90) < 0.1 && Math.Abs(stopM - 900 * 900 / 20.0) < 50,
+            "burn: a steady retro burn gives its slowing, and the time and distance to rest");
+        Check(Math.Abs(ShipBurn.Along(900, 10, 90) - 40500) < 1e-6 && ShipBurn.Along(900, 10, 500) == 40500 && Math.Abs(ShipBurn.Along(900, 10, 10) - 8500) < 1e-6
+            && Math.Abs(ShipBurn.TimeTo(900, 10, 8500) - 10) < 1e-6 && ShipBurn.TimeTo(900, 10, 1e9) == 90, "burn: distance against time while braking, both ways, never past the stop");
+        Check(!ShipBurn.Retro(new V3(1000, 0, 0), new V3(10, 0, 0), out _, out _, out _) && !ShipBurn.Retro(new V3(1000, 0, 0), new V3(-2, 10, 0), out _, out _, out _)
+            && !ShipBurn.Retro(new V3(1000, 0, 0), new V3(-0.2, 0, 0), out _, out _, out _) && !ShipBurn.Retro(new V3(0.5, 0, 0), new V3(-5, 0, 0), out _, out _, out _),
+            "burn: speeding up, turning, drifting or standing still is not a retro burn");
+        burn.Record("B", new V3(1000, 0, 0), 10.2);
+        Check(!burn.Retro(out _, out _, out _), "burn: another ship starts the measuring again");
+        burn.Record("B", new V3(990, 0, 0), 11.2); burn.Record("B", new V3(500, 0, 0), 20);
+        Check(!burn.Retro(out _, out _, out _), "burn: a gap in the readings starts it again");
     }
 
     private static void Labels()
@@ -287,6 +303,10 @@ internal static class Program
         var pst = new MapSettings { Pip = true, PipCorner = "BL", PipSize = 1.4f, PipThirdPerson = true }; pst.Save(dir);
         var pl = MapSettings.Load(dir);
         Check(pl.Pip && pl.PipCorner == "BL" && Math.Abs(pl.PipSize - 1.4f) < 1e-4 && pl.PipThirdPerson && !new MapSettings().PipThirdPerson, "pip: saved and loaded");
+        Check(pl.PipX < 0 && pl.PipY < 0, "pip: in its corner unless it was dragged somewhere");
+        pst.PipX = 0.3f; pst.PipY = 0.4f; pst.Save(dir); pl = MapSettings.Load(dir);
+        Check(Math.Abs(pl.PipX - 0.3f) < 1e-4 && Math.Abs(pl.PipY - 0.4f) < 1e-4, "pip: the place it was dragged to is saved and loaded");
+        pst.PipX = -1; pst.PipY = -1; pst.Save(dir);
         Check(MapScene.GridStepFor(MapScene.ShipViewDistance) == 2e6, "no route: the view round your ship has a 2000 km grid");
         foreach (var g in MapSettings.GridChoicesKm)
         {
@@ -453,6 +473,25 @@ internal static class Program
         }
         var tr = SideLayout.Pip(1920, 1080, 1, "TR"); var bl = SideLayout.Pip(1920, 1080, 1, "BL"); var big = SideLayout.Pip(1920, 1080, 2, "TR");
         Check(tr.Right <= 1920 && tr.X > 960 && tr.Y > 0 && bl.X < 100 && bl.Bottom < 1080 && bl.Y > tr.Y && big.W > tr.W && big.Bottom <= 1080, "pip: corners on screen, size grows");
+        var put = SideLayout.Pip(1920, 1080, 1, "TR", 0.25f, 0.5f); var off = SideLayout.Pip(1920, 1080, 1, "TR", 0.99f, 0.99f);
+        Check(Math.Abs(put.X - 480) < 0.5f && Math.Abs(put.Y - 540) < 0.5f && put.W == tr.W && put.H == tr.H && off.Right <= 1920.01f && off.Bottom <= 1080.01f
+            && SideLayout.Pip(1920, 1080, 1, "TR", -1, 0.5f).Equals(tr), "pip: goes where it is dragged, kept on the display; not dragged = its corner");
+        Check(Math.Abs(SideLayout.PipScale(1080, big.W) - 2) < 1e-3 && Math.Abs(SideLayout.PipScale(1080, tr.W) - 1) < 1e-3 && SideLayout.PipScale(1080, 5) == 0.5f && SideLayout.PipScale(1080, 5000) == 2f,
+            "pip: resized by its width, within its size limits");
+        {
+            var w1 = SideLayout.Box(1920, 1080, 1, false, 0); var w07 = SideLayout.Box(1920, 1080, 0.7f, true, 0);
+            Check(Math.Abs(SideLayout.WindowScale(1920, 1080, false, w1.W) - 1) < 1e-3 && Math.Abs(SideLayout.WindowScale(1920, 1080, true, w07.W) - 0.7f) < 1e-3
+                && SideLayout.WindowScale(1920, 1080, false, 1) == 0.5f && SideLayout.WindowScale(1920, 1080, false, 9000) == 1.5f, "map window: resized by its width, within its size limits");
+            // the strip under the map is taller the narrower the window: the place found must not depend on the strip of
+            // the window as it was last drawn (it hopped between two places every frame)
+            Func<float, float, float> strip = (w, h) => w < 500 ? 160 : 60;
+            var panel = new[] { new Box(1300, 700, 620, 380), new Box(0, 700, 620, 380) };
+            var a = SideLayout.Box(1920, 1080, 1, false, strip, panel);
+            bool steady = true; var last = a;
+            for (int i = 0; i < 6; i++) { var b = SideLayout.Box(1920, 1080, 1, false, strip, panel); if (!b.Equals(last)) steady = false; last = b; }
+            Check(steady && SideLayout.Covered(a, panel) <= 0 && a.H <= 1080, "map window: its place between panels is the same every frame, whatever its key bar's height");
+            Check(SideLayout.Box(1920, 1080, 1, false, (w, h) => 40f, null).Equals(SideLayout.Box(1920, 1080, 1, false, 40)), "map window: a strip asked per width is the plain strip when it doesn't change");
+        }
         MapTheme.Current = MapTheme.Tachi;
         Check(MapScene.BurnCol.R == MapTheme.Tachi.Burn.R, "themes: the scene reads the current theme");
         MapTheme.Current = MapTheme.Classic;
@@ -1011,6 +1050,25 @@ internal static class Program
             scene.MouseX = float.NaN;
             scene.Draw(new GdiMapCanvas(g), box);
             bmp.Save(Path.Combine(outDir, "pip" + sfx + ".png"), ImageFormat.Png);
+        }
+        // the side window as the key bar's text changes (the cursor comes up): placed with this frame's text, the
+        // map is the same size in the first frame as in the ones after it
+        using (var bmp = new Bitmap(1920, 1080))
+        using (var g = Graphics.FromImage(bmp))
+        {
+            var cv = new GdiMapCanvas(g);
+            var scene = new MapScene { Snap = snap, Shown = shown, Compact = true, Help = "VIEW  M full map" };
+            scene.MouseX = float.NaN;
+            Func<float, float, float> strip = (mw, mh) => scene.StripFor(mw, mh);
+            for (int i = 0; i < 3; i++) scene.Draw(cv, SideLayout.Box(1920, 1080, 1f, false, strip, null));
+            var shortArea = scene.MapArea;
+            scene.Help = "VIEW  Drag orbit  -  Right-drag pan  -  Wheel zoom  -  Click focus  -  Middle-click re-frame  -  S follow ship  -  U turn with ship  -  F frame  -  H whole system  -  G grid  -  O orbits  -  X sectors  -  T stations  -  P GPS  -  L labels  -  V trail  -  J moons  -  K theme";
+            scene.Draw(cv, SideLayout.Box(1920, 1080, 1f, false, strip, null));
+            var first = scene.MapArea;
+            for (int i = 0; i < 3; i++) scene.Draw(cv, SideLayout.Box(1920, 1080, 1f, false, strip, null));
+            var settled = scene.MapArea;
+            Check(Math.Abs(first.H - settled.H) < 1.5f && Math.Abs(first.Y - settled.Y) < 1.5f && first.W == settled.W, "map window: when the key bar's text changes the map is its new size at once, not a frame later");
+            Check(Math.Abs(shortArea.H - settled.H) < 1.5f || scene.Strip > 0, "map window: the strip under the map is measured");
         }
         Console.WriteLine("previews written to " + outDir);
     }

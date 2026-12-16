@@ -267,6 +267,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
             float ph = pw * shape;
             layoutPreview = new Vector3(labelX + 0.01f, y - RowH * 0.3f, pw);
             y += ph + RowH * 0.1f;
+            Label("Drag the pinned map or the map window; corner or wheel: size.", tip);
+            y += RowH * 0.55f;
             Label("Blue: other plugins.  Dashed: temporary.  Grey: game HUD.", tip);
             y += RowH * 0.7f;
         }
@@ -277,7 +279,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         Check("Pin the map on screen", "A small map stays in a screen corner while you fly.", s.Pip, v => SidePreview.SetPip(v));
         var corners = new List<string> { "TR", "BR", "BL", "TL" };
         var cornerNames = new List<string>(); foreach (var c in corners) cornerNames.Add(Cap(SidePreview.CornerName(c)));
-        Combo("Corner", "Which corner it sits in (Q in the full map).", cornerNames, Math.Max(0, corners.IndexOf(s.PipCorner)), i => s.PipCorner = corners[i]);
+        Combo("Corner", "Which corner it sits in (Q in the full map).", cornerNames, Math.Max(0, corners.IndexOf(s.PipCorner)), i => { s.PipCorner = corners[i]; s.PipX = s.PipY = -1; });
         Slider("Size", s.PipSize, 0.5f, 2f, v => s.PipSize = v, v => v.ToString("0.00", CultureInfo.InvariantCulture) + "x");
         Check("Third person only", "The pinned map hides while you look out in first person and comes back in third person.", s.PipThirdPerson, v => s.PipThirdPerson = v);
         Check("Zoom by speed", "While the pinned map follows your ship it zooms out as you speed up and back in as you slow, to show about ten minutes of travel ahead. Off: it keeps the zoom you set.", s.PipSpeedZoom, v => s.PipSpeedZoom = v);
@@ -496,7 +498,78 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         // the map's own at full strength whether up or not: with this window open nothing of it is drawn, and these
         // are what is being placed here
         foreach (var a in HudAreas.Temporary()) LayoutArea(screen, a.Item2, a.Item1, th.Accent, true, false, true, px);
-        foreach (var a in HudAreas.Mine()) LayoutArea(screen, a.Item2, a.Item1, th.Accent, true, true, false, px);
+        var mine = HudAreas.Mine();
+        foreach (var a in mine) LayoutArea(screen, a.Item2, a.Item1, th.Accent, true, true, false, px);
+        LayoutDrag(screen, mine, th.Accent, px);
+    }
+
+    private string dragArea;      // the area being dragged in the picture
+    private bool dragSize;        // by its corner: resizing
+    private Vector2 dragGrab;     // moving: from the area's top left to the mouse, in display fractions
+    private Vector4 dragFrom;     // resizing: the area's rect and ...
+    private float dragFromX;      // ... the mouse's x (display fraction) when it began
+    private bool dragChanged;
+
+    /// <summary>
+    /// The map's own areas in the picture are dragged to move them and by the bottom right corner (or the wheel) to
+    /// resize them, as in the other Protogen plugins' settings. The settings are saved when the button is let go.
+    /// </summary>
+    private void LayoutDrag(Box screen, List<VRage.MyTuple<string, Vector4, bool>> mine, MapColor col, float px)
+    {
+        var input = MyInput.Static;
+        if (input == null || screen.W <= 0 || screen.H <= 0) return;
+        var m = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(MyGuiManager.MouseCursorPosition);
+        float fx = (m.X - screen.X) / screen.W, fy = (m.Y - screen.Y) / screen.H; // the mouse as a place on the display
+        float grip = Math.Max(8f, px * 0.9f);
+        string over = null; bool overGrip = false; Vector4 overRect = default(Vector4);
+        for (int i = mine.Count - 1; i >= 0; i--)
+        {
+            var r = mine[i].Item2;
+            var b = new Box(screen.X + r.X * screen.W, screen.Y + r.Y * screen.H, r.Z * screen.W, r.W * screen.H);
+            // the corner to pull
+            previewCanvas.Rect(b.Right - grip, b.Bottom - grip, grip, grip, col.WithAlpha(dragArea == mine[i].Item1 && dragSize ? 0.95f : 0.6f));
+            if (over == null && b.Contains(m.X, m.Y)) { over = mine[i].Item1; overRect = r; overGrip = m.X >= b.Right - grip && m.Y >= b.Bottom - grip; }
+        }
+        if (dragArea == null)
+        {
+            if (over == null) return;
+            int wheel = input.DeltaMouseScrollWheelValue();
+            if (wheel != 0)
+            {
+                float k = wheel > 0 ? 1.06f : 1 / 1.06f;
+                SidePreview.MoveArea(over, new Vector4(overRect.X, overRect.Y, overRect.Z * k, overRect.W * k));
+                RecreateControls(false);
+                return;
+            }
+            if (!input.IsNewLeftMousePressed()) return;
+            dragArea = over; dragSize = overGrip; dragChanged = false;
+            dragGrab = new Vector2(fx - overRect.X, fy - overRect.Y);
+            dragFrom = overRect; dragFromX = fx;
+            return;
+        }
+        if (!input.IsLeftMousePressed())
+        {
+            dragArea = null;
+            if (dragChanged) { Plugin.SaveSettings(); RecreateControls(false); }
+            return;
+        }
+        Vector4 cur = dragFrom; bool found = false;
+        foreach (var a in mine) if (a.Item1 == dragArea) { cur = a.Item2; found = true; }
+        if (!found) { dragArea = null; return; }
+        if (dragSize)
+        {
+            float w = Math.Max(0.02f, dragFrom.Z + fx - dragFromX);
+            if (Math.Abs(w - cur.Z) < 0.001f) return;
+            SidePreview.MoveArea(dragArea, new Vector4(cur.X, cur.Y, w, cur.W), false);
+        }
+        else
+        {
+            float nx = fx - dragGrab.X, ny = fy - dragGrab.Y;
+            if (Math.Abs(nx - cur.X) < 0.001f && Math.Abs(ny - cur.Y) < 0.001f) return;
+            // width 0: the size stays as it is
+            SidePreview.MoveArea(dragArea, new Vector4(nx, ny, 0, 0), false);
+        }
+        dragChanged = true;
     }
 
     /// <summary>One area in the picture. dashed: something that only comes up for a while (never filled).</summary>
@@ -611,7 +684,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         s.OnlyInCockpit = d.OnlyInCockpit; s.ShowMapWithNav = d.ShowMapWithNav; s.FollowHeading = d.FollowHeading; s.PreviewLeft = d.PreviewLeft; s.AvoidPanels = d.AvoidPanels;
         s.PreviewSize = d.PreviewSize; s.DefaultGridKm = d.DefaultGridKm; MapScene.DefaultGridKm = d.DefaultGridKm; s.Theme = d.Theme; s.Palettes.Clear(); s.Colors.Clear(); s.ApplyLook();
         s.ShipIconFromShip = d.ShipIconFromShip; MapScene.ShipIconFromShip = d.ShipIconFromShip; s.ShipIconSide = d.ShipIconSide; OwnShipIcon.Refresh(); s.Ultra = d.Ultra; SidePreview.ApplyQuality(d.Ultra);
-        s.PipCorner = d.PipCorner; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);
+        s.PipCorner = d.PipCorner; s.PipX = s.PipY = -1; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);
         s.DestView = d.DestView; s.DestViewCorner = d.DestViewCorner; s.DestViewSize = d.DestViewSize; s.DestViewRangeKm = d.DestViewRangeKm; s.DestViewReplacesMap = d.DestViewReplacesMap; s.FeedNoise = d.FeedNoise; s.Overlays.Clear();
         s.FixSpeedometer = d.FixSpeedometer;
         s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenLast = d.SecondScreenLast; SecondScreen.Set(d.SecondScreen);

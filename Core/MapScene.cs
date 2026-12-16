@@ -114,6 +114,8 @@ public sealed partial class MapScene
         bool strip = Compact && !Mini;
         SetScale(box.W, strip ? Math.Max(box.H * 0.45f, box.H - Strip) : box.H);
         Strip = strip ? StripHeight(box.W) : 0;
+        // once more with this frame's strip: when the key bar's text has just changed, last frame's strip is not this one's
+        if (strip) { SetScale(box.W, Math.Max(box.H * 0.45f, box.H - Strip)); Strip = StripHeight(box.W); }
         view = new Box(box.X, box.Y, box.W, Math.Max(box.H * 0.45f, box.H - Strip));
         Cam.Setup(view.X, view.Y, view.W, view.H);
         planeY = Math.Abs(Cam.Target.Y) < Cam.Distance * 0.8 ? 0 : Cam.Target.Y;
@@ -677,7 +679,7 @@ public sealed partial class MapScene
     public static MapColor HazardCol => T.Hazard;
 
     /// <summary>Pick kinds of the trail's start and of where the line ahead meets a world.</summary>
-    public const string TrailKind = "Trail start", ImpactKind = "On course to hit";
+    public const string TrailKind = "Trail start", ImpactKind = "On course to hit", StopKind = "Comes to rest";
 
     /// <summary>
     /// Where the ship has been and where it is heading: the trail behind it (fainter the older it is, a small ring
@@ -713,10 +715,16 @@ public sealed partial class MapScene
         double speed = Snap.ShipVel.Length;
         double horizon = ShipCourse.Horizon(speed, Cam.Distance);
         if (horizon <= 0) return;
-        var hit = ShipCourse.Hit(Snap.ShipPos, Snap.ShipVel, horizon, out double hitT);
-        double end = hit != null ? hitT : horizon;
+        // in a retro burn the line is the braking path: it ends where the ship comes to rest if the burn goes on as it is
+        bool retro = Snap.Burn.Retro(out double decel, out double stopS, out double stopM);
+        if (retro && stopS > 7 * 86400) retro = false; // too gentle to mean anything on the map
+        var dir = Snap.ShipVel / speed;
+        V3 At(double s) => retro ? Snap.ShipPos + dir * ShipBurn.Along(speed, decel, s) : Snap.ShipPos + Snap.ShipVel * s;
+        // Hit flies on at this speed: asked only as far as the ship gets, its time is then turned into braking time
+        var hit = ShipCourse.Hit(Snap.ShipPos, Snap.ShipVel, retro ? stopM / speed : horizon, out double hitT);
+        if (retro && hit != null) hitT = ShipBurn.TimeTo(speed, decel, hitT * speed);
+        double end = hit != null ? hitT : retro ? stopS : horizon;
         var col = hit != null ? WarnCol : TrackCol;
-        V3 At(double s) => Snap.ShipPos + Snap.ShipVel * s;
         // dashes of even length in time: 48 across the line, every other one drawn
         const int n = 48;
         float lw = Math.Max(1f, 1.4f * u);
@@ -732,14 +740,23 @@ public sealed partial class MapScene
             if (!float.IsNaN(lastX) && Math.Abs(x - lastX) + Math.Abs(y - lastY) < 34 * u) continue;
             lastX = x; lastY = y;
             c.Disc(x, y, 2.4f * u, col);
-            AddPick("In " + MarkText(m), "Course", Fmt.Dist(speed * m) + " ahead at " + Fmt.Speed(speed), At(m), x, y, 4 * u);
+            AddPick("In " + MarkText(m), "Course", retro ? Fmt.Dist(ShipBurn.Along(speed, decel, m)) + " ahead, slowing to " + Fmt.Speed(speed - decel * m)
+                : Fmt.Dist(speed * m) + " ahead at " + Fmt.Speed(speed), At(m), x, y, 4 * u);
             if (Opt.Labels) Label(MarkText(m), x, y, 3 * u, col.WithAlpha(0.9f), 30, 9 * u);
         }
         if (hit != null && P(At(end), out var hx, out var hy) && OnView(hx, hy, 6))
         {
             ScreenCircle(hx, hy, 5 * u, Math.Max(1.2f, 1.6f * u), WarnCol, 18);
-            AddPick(hit.Name, ImpactKind, "in " + Fmt.Time(end) + " at this speed and heading", At(end), hx, hy, 6 * u);
+            AddPick(hit.Name, ImpactKind, "in " + Fmt.Time(end) + (retro ? " at " + Fmt.Speed(Math.Max(0, speed - decel * end)) + ", braking as now" : " at this speed and heading"), At(end), hx, hy, 6 * u);
             Label("hits " + hit.Name + " in " + Fmt.Time(end), hx, hy, 6 * u, WarnCol, 2, 10 * u, true);
+        }
+        else if (retro && hit == null && P(At(stopS), out var ex, out var ey) && OnView(ex, ey, 6))
+        {
+            // where the burn brings the ship to rest: a ring with a bar across the course
+            ScreenCircle(ex, ey, 5 * u, Math.Max(1.2f, 1.6f * u), TrackCol, 18);
+            c.Disc(ex, ey, 1.8f * u, TrackCol);
+            AddPick("Stop", StopKind, "in " + Fmt.Time(stopS) + ", " + Fmt.Dist(stopM) + " ahead, braking at " + decel.ToString("0.0") + " m/s\u00b2 as now", At(stopS), ex, ey, 6 * u);
+            Label("stops in " + Fmt.Time(stopS) + "  " + Fmt.Dist(stopM), ex, ey, 6 * u, TrackCol, 2, 10 * u, true);
         }
     }
 
@@ -919,6 +936,18 @@ public sealed partial class MapScene
         c = canvas;
         SetScale(mapBox.W, mapBox.H);
         return Strip = Compact && !Mini ? StripHeight(mapBox.W) : 0;
+    }
+
+    /// <summary>
+    /// The strip's height for a side window whose map is that wide and tall, with the key bar as last drawn; nothing
+    /// of the scene changes. 0 before the first Draw and in picture-in-picture.
+    /// </summary>
+    public float StripFor(float mapW, float mapH)
+    {
+        if (c == null || !Compact || Mini) return 0;
+        float was = u;
+        try { SetScale(mapW, mapH); return StripHeight(mapW); }
+        finally { u = was; }
     }
 
     private void SetScale(float w, float h)

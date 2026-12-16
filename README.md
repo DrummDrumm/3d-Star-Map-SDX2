@@ -73,7 +73,9 @@ no keys, no map, no toolbar actions, no speed-dial fix. Only its settings window
 - **Trail and trajectory:** a line through where your ship has been since you took the seat (fainter the older it
   is, a small ring at its start), and a dashed line ahead along its present velocity with a dot at 1 m, 5 m, 15 m
   and so on. If the line ahead meets a planet or moon it stops there in the warning colour and says when. It is a
-  straight projection of the current speed and heading, not a plan. `V` shows and hides both. The trail is kept in
+  straight projection of the current speed and heading, not a plan. While the ship is in a retro burn (slowing along
+  its course by 0.5 m/s² or more, measured from its own change of speed) the line is the braking path instead: it
+  ends in a ring where the ship comes to rest if the burn goes on as it is, with the time and distance to it. `V` shows and hides both. The trail is kept in
   memory only and starts again in another ship, after a sector change or a respawn.
 - **Your own points of interest:** name a GPS point `place.POI` or `region.place.POI` (`Wreck.POI`,
   `Belt.Old Wreck.POI`) and the map marks it with a ringed cross in the GPS point's colour, labelled with the place
@@ -85,6 +87,12 @@ no keys, no map, no toolbar actions, no speed-dial fix. Only its settings window
   corner.
 - **Keeping clear:** while another Protogen Systems plugin draws a HUD panel where the map window or the
   destination view would go, they move or shrink to a free spot (Settings, Map, *Keep clear of other panels*).
+- **Frame route:** while a route is shown and the mouse cursor is up, the map window and the pinned map have a
+  **FRAME ROUTE** button under FOLLOW SHIP. It brings the whole route into view and stops following the ship.
+- **Placing the map:** in Settings, Map, the screen-layout picture shows the pinned map and the map window. Drag
+  the pinned map anywhere; drag the map window to the other side of the N list; pull the bottom right corner or
+  use the wheel to resize. Virtual Displays' HUD tab can move and resize them the same way. Picking a corner (or
+  `Q` in the full map) puts the pinned map back in a corner.
 - **Toolbar:** *pin the map* and *full map* can be put on a cockpit's toolbar.
 
 **Controller.** RB + Select opens the full-screen map (again closes it). The key help at the bottom shows the
@@ -217,7 +225,7 @@ Everything is kept in `%AppData%\SpaceEngineers\Storage\SDX2_SystemMap.ini` (the
 - `ShowMapWithNav` (the map window opens with the N list), `FollowHeading` (on);
 - `PreviewLeft`, `PreviewSize` (0.5–1.5);
 - `FixSpeedometer` (on): the HUD speed dial shows Flip and Burn's real speed, so it doesn't flicker to 150 m/s;
-- `Pip`, `PipCorner` (`TR`, `TL`, `BR`, `BL`), `PipSize` (0.5–2), `PipThirdPerson` (off; on = the pinned map hides in first person);
+- `Pip`, `PipCorner` (`TR`, `TL`, `BR`, `BL`), `PipSize` (0.5–2), `PipX` / `PipY` (-1; where the pinned map was dragged to, as fractions of the display; -1 = in its corner), `PipThirdPerson` (off; on = the pinned map hides in first person);
 - `SecondScreen` (off), `SecondScreenMonitor` (0 = auto, else screen 1, 2...), `SecondScreenLast` (the monitor the
   window was last moved to: it opens there again); while it fills its monitor it leaves a strip free for Protogen
   Systems Damage Control's second screen, when that plugin is set to share the screen (its Screen tab);

@@ -39,6 +39,74 @@ public sealed class ShipTrail
     }
 }
 
+/// <summary>
+/// How the ship's velocity is changing, measured from the velocity itself (nothing is read from the drive): the map
+/// uses it to see a retro burn and say where the ship comes to rest if the burn goes on as it is. Game-free.
+/// </summary>
+public sealed class ShipBurn
+{
+    /// <summary>The velocity is compared with the one this long ago (s); a gap longer than <see cref="GapS"/> starts again.</summary>
+    public const double WindowS = 0.5, GapS = 3;
+    /// <summary>Slowing less than this (m/s²) along the course is not a burn: drift, dampers idling, noise.</summary>
+    public const double MinDecel = 0.5;
+
+    private V3 refVel, lastVel;
+    private double refTime = double.NegativeInfinity, lastTime = double.NegativeInfinity;
+    private string ship;
+    private bool has;
+
+    /// <summary>The measured acceleration (m/s²), smoothed; zero until two readings half a second apart are in.</summary>
+    public V3 Accel { get; private set; }
+
+    public void Clear() { has = false; Accel = default(V3); refTime = lastTime = double.NegativeInfinity; ship = null; }
+
+    public void Record(string shipKey, V3 vel, double now)
+    {
+        if (shipKey != ship || now < lastTime || now - lastTime > GapS) { Clear(); ship = shipKey; }
+        lastTime = now; lastVel = vel;
+        if (double.IsNegativeInfinity(refTime)) { refTime = now; refVel = vel; return; }
+        double dt = now - refTime;
+        if (dt < WindowS) return;
+        var a = (vel - refVel) / dt;
+        // half old, half new: steady within a second or two, without the jitter of single readings
+        Accel = has ? (Accel + a) * 0.5 : a;
+        has = true;
+        refTime = now; refVel = vel;
+    }
+
+    /// <summary>
+    /// A retro burn: the ship is slowing along its course by <see cref="MinDecel"/> or more, and most of the push is
+    /// against the course (not a turn). Gives the slowing (m/s²), the time to rest (s) and the distance to it (m).
+    /// </summary>
+    public bool Retro(out double decel, out double stopS, out double stopM) => Retro(lastVel, Accel, out decel, out stopS, out stopM);
+
+    public static bool Retro(V3 vel, V3 accel, out double decel, out double stopS, out double stopM)
+    {
+        decel = stopS = stopM = 0;
+        double speed = vel.Length, a = accel.Length;
+        if (speed < 1 || a < MinDecel) return false;
+        double against = -accel.Dot(vel) / speed;
+        if (against < MinDecel || against < 0.7 * a) return false;
+        decel = against; stopS = speed / against; stopM = speed * speed / (2 * against);
+        return true;
+    }
+
+    /// <summary>How far along the course (m) after <paramref name="t"/> seconds of slowing; no further than the stop.</summary>
+    public static double Along(double speed, double decel, double t)
+    {
+        double stop = speed / decel;
+        if (t >= stop) return speed * speed / (2 * decel);
+        return speed * t - 0.5 * decel * t * t;
+    }
+
+    /// <summary>When (s) the slowing ship has gone <paramref name="m"/> metres; the stop time when it never gets that far.</summary>
+    public static double TimeTo(double speed, double decel, double m)
+    {
+        double q = speed * speed - 2 * decel * m;
+        return q <= 0 ? speed / decel : (speed - Math.Sqrt(q)) / decel;
+    }
+}
+
 public static class ShipCourse
 {
     /// <summary>The times (s) marked along the line ahead.</summary>

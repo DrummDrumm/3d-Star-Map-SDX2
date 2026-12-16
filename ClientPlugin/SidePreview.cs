@@ -27,6 +27,7 @@ internal static class SidePreview
     private static double lastDraw;
     private static bool reframe, navOpen, autoShown;
     private static Box followBox; // the preview's FOLLOW button (last frame)
+    private static Box frameBox;  // its FRAME ROUTE button (last frame; empty with no route shown)
 
     /// <summary>The route another plugin handed over to be drawn (null = none).</summary>
     public static ShownRoute Shown => RouteHook.Current;
@@ -99,6 +100,7 @@ internal static class SidePreview
     {
         GameState.Fill(Snap, now);
         if (Snap.HasShip) Snap.Trail.Record(Snap.ShipName, Snap.ShipPos, now); else Snap.Trail.Clear();
+        if (Snap.HasShip) Snap.Burn.Record(Snap.ShipName, Snap.ShipVel, now); else Snap.Burn.Clear();
         RouteHook.Update(now);
         bool was = navOpen;
         navOpen = FlipAndBurnLink.IsNavMenuOpen();
@@ -142,7 +144,7 @@ internal static class SidePreview
         if (cursorFree && SharedCursor.IsUp)
         {
             Mouse(out float mx, out float my);
-            want = mouse.Busy || followPress || ui.Dragging != null || OverMap() || Visible && !PipHidden && followBox.Contains(mx, my);
+            want = mouse.Busy || followPress || framePress || ui.Dragging != null || OverMap() || Visible && !PipHidden && (followBox.Contains(mx, my) || frameBox.Contains(mx, my));
         }
         if (want) { claimHeld = SharedCursor.Claim(CursorOwner); clicksOurs = claimHeld; return; }
         if (claimHeld) SharedCursor.Release(CursorOwner);
@@ -284,8 +286,8 @@ internal static class SidePreview
         if (!temporary)
         {
             bool mapUp = drawn && Visible && !PipHidden && GivenUp == null;
-            if (s.Pip || InPip) AddArea(list, "Pinned map", SideLayout.Pip(w, h, s.PipSize, s.PipCorner), mapUp && InPip, w, h);
-            AddArea(list, "Map window (N list)", SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, scene.Strip, SDX2_SystemMap.HudAreas.Taken(w, h)), mapUp && !InPip, w, h);
+            if (s.Pip || InPip) AddArea(list, PinnedArea, SideLayout.Pip(w, h, s.PipSize, s.PipCorner, s.PipX, s.PipY), mapUp && InPip, w, h);
+            AddArea(list, WindowArea, SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, StripFor, SDX2_SystemMap.HudAreas.Taken(w, h)), mapUp && !InPip, w, h);
             return;
         }
         var dest = DestinationView.Shown;
@@ -302,7 +304,7 @@ internal static class SidePreview
         var s = Plugin.Settings;
         destTaken.Clear();
         destTaken.AddRange(SDX2_SystemMap.HudAreas.Taken(w, h));
-        if (destTaken.Count > 0 && PipOnScreen) destTaken.Add(SideLayout.Pip(w, h, s.PipSize, s.PipCorner));
+        if ((destTaken.Count > 0 || s.PipX >= 0) && PipOnScreen) destTaken.Add(SideLayout.Pip(w, h, s.PipSize, s.PipCorner, s.PipX, s.PipY));
         // the map's own side window while it is up (it may itself have moved to the only free space)
         if (s.AvoidPanels && Visible && !PipHidden && !InPip && GivenUp == null && Plugin.Now - hudDrawnAt < 0.5) destTaken.Add(WindowBox());
         // once it has to move it also keeps off the game's own HUD, and off the middle of the view where the crosshair
@@ -310,7 +312,7 @@ internal static class SidePreview
         destSoft.Clear();
         destSoft.AddRange(SDX2_SystemMap.HudAreas.GameHud(w, h));
         if (s.AvoidPanels) destSoft.Add(DestView.Aim(w, h));
-        return DestView.Window(w, h, s.DestViewSize, s.DestViewCorner, s.PipCorner, PipOnScreen, destTaken, destSoft);
+        return DestView.Window(w, h, s.DestViewSize, s.DestViewCorner, s.PipCorner, PipOnScreen && s.PipX < 0, destTaken, destSoft);
     }
 
     private static void AddArea(List<VRage.MyTuple<string, VRageMath.Vector4, bool>> list, string name, Box b, bool visible, float w, float h)
@@ -318,12 +320,45 @@ internal static class SidePreview
         if (b.W > 0 && b.H > 0) list.Add(VRage.MyTuple.Create(name, new VRageMath.Vector4(b.X / w, b.Y / h, b.W / w, b.H / h), visible));
     }
 
+    private static readonly Func<float, float, float> StripFor = (mapW, mapH) => scene.StripFor(mapW, mapH);
+
+    public const string PinnedArea = "Pinned map", WindowArea = "Map window (N list)";
+
+    /// <summary>
+    /// Puts one of the map's HUD areas at rect (fractions of the display): from the map's own settings picture and,
+    /// through the shared HUD areas, from Virtual Displays' HUD tab. The pinned map goes where it is put, at the size
+    /// its width gives; the map window stays beside the N list, on the side it is dragged to, at the size its width
+    /// gives. Both within their size limits and on the display. Other names are ignored. save: write the settings now.
+    /// </summary>
+    public static void MoveArea(string name, VRageMath.Vector4 rect, bool save = true)
+    {
+        var full = MyGuiManager.GetFullscreenRectangle();
+        float w = full.Width, h = full.Height;
+        if (w <= 0 || h <= 0 || float.IsNaN(rect.X + rect.Y + rect.Z + rect.W)) return;
+        var s = Plugin.Settings;
+        if (name == PinnedArea)
+        {
+            if (rect.Z > 0) s.PipSize = SideLayout.PipScale(h, rect.Z * w);
+            var b = SideLayout.Pip(w, h, s.PipSize, s.PipCorner, Math.Max(0, Math.Min(1, rect.X)), Math.Max(0, Math.Min(1, rect.Y)));
+            s.PipX = b.X / w; s.PipY = b.Y / h;
+        }
+        else if (name == WindowArea)
+        {
+            // (no width given: only moved, so its middle is where its present width puts it)
+            float half = (rect.Z > 0 ? rect.Z : SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft).W / w) / 2;
+            s.PreviewLeft = rect.X + half < 0.5f;
+            if (rect.Z > 0) s.PreviewSize = SideLayout.WindowScale(w, h, s.PreviewLeft, rect.Z * w);
+        }
+        else return;
+        if (save) Plugin.SaveSettings();
+    }
+
     private static Box WindowBox()
     {
         var full = MyGuiManager.GetFullscreenRectangle();
         var s = Plugin.Settings;
-        return InPip ? SideLayout.Pip(full.Width, full.Height, s.PipSize, s.PipCorner)
-            : SideLayout.Box(full.Width, full.Height, s.PreviewSize, s.PreviewLeft, scene.Strip, SDX2_SystemMap.HudAreas.Taken(full.Width, full.Height));
+        return InPip ? SideLayout.Pip(full.Width, full.Height, s.PipSize, s.PipCorner, s.PipX, s.PipY)
+            : SideLayout.Box(full.Width, full.Height, s.PreviewSize, s.PreviewLeft, StripFor, SDX2_SystemMap.HudAreas.Taken(full.Width, full.Height));
     }
 
     /// <summary>Picture-in-picture on or off (Alt+key, the cockpit toolbar action). Returns the message to show.</summary>
@@ -348,6 +383,7 @@ internal static class SidePreview
     {
         var s = Plugin.Settings;
         s.PipCorner = SideLayout.NextCorner(s.PipCorner);
+        s.PipX = s.PipY = -1; // back from a place of the player's own to the corners
         return SetPip(true);
     }
 
@@ -376,10 +412,22 @@ internal static class SidePreview
         if (!Visible || PipHidden || !cursorFree || MapScreen.IsOpen || OutOfCockpit || GivenUp != null) return false;
         Mouse(out float mx, out float my);
         var full = MyGuiManager.GetFullscreenRectangle();
-        return WindowBox().Contains(mx, my) && !followBox.Contains(mx, my) && !(navOpen && SideLayout.FnbList(full.Width, full.Height).Contains(mx, my));
+        return WindowBox().Contains(mx, my) && !followBox.Contains(mx, my) && !frameBox.Contains(mx, my) && !(navOpen && SideLayout.FnbList(full.Width, full.Height).Contains(mx, my));
     }
 
     private static bool followPress; // the left button went down on FOLLOW SHIP
+    private static bool framePress;  // ... on FRAME ROUTE
+
+    /// <summary>A route is on the map to frame: the planner's, or the autopilot list's.</summary>
+    private static bool HasRoute => Shown != null && Shown.Line.Count > 1;
+
+    /// <summary>The whole route in view (as F does while one is shown). Following the ship ends: it would pull the view back.</summary>
+    private static void FrameRoute()
+    {
+        if (!HasRoute) return;
+        if (Plugin.Settings.PreviewFollow) { Plugin.Settings.PreviewFollow = false; Plugin.SaveSettings(); }
+        scene.FrameDefault(false);
+    }
 
     private static void ToggleFollow()
     {
@@ -457,6 +505,13 @@ internal static class SidePreview
         {
             if (followPress && onFollow) ToggleFollow();
             followPress = false;
+        }
+        bool onFrame = Visible && clicksOurs && frameBox.Contains(mx, my);
+        if (input.IsNewLeftMousePressed()) framePress = onFrame;
+        if (input.IsNewLeftMouseReleased())
+        {
+            if (framePress && onFrame) FrameRoute();
+            framePress = false;
         }
         if (over && input.IsNewMiddleMousePressed()) { reframe = true; Plugin.Settings.PreviewFollow = false; }
     }
@@ -549,13 +604,19 @@ internal static class SidePreview
         var hs = Plugin.Settings;
 
         // the destination view may take the preview's place (the setting; not while F&B's list is open)
-        if (Visible && !PipHidden && !navOpen && hs.DestViewReplacesMap && DestinationView.Wanted(InGame)) { GivenUp = WindowBox(); followBox = default; }
+        if (Visible && !PipHidden && !navOpen && hs.DestViewReplacesMap && DestinationView.Wanted(InGame)) { GivenUp = WindowBox(); followBox = default; frameBox = default; }
         else if (Visible && !PipHidden)
         {
-            var box = WindowBox();
             bool pip = InPip;
             if (pip != wasPip) { wasPip = pip; reframe = true; }
             scene.Snap = Snap; scene.Shown = Shown; scene.Editable = !pip && PlannerLink.Active; scene.Mini = pip;
+            // the key bar is set before the window is placed: its height is part of the window's, and with last frame's
+            // text the map was drawn for one frame at the wrong size each time the cursor came up or went away
+            string keys = KeysHelp();
+            if (pip) { scene.MouseX = mx; scene.MouseY = my; scene.Help = ""; }
+            else if (cursorFree) { scene.MouseX = mx; scene.MouseY = my; scene.Help = PreviewHelp(keys) + RoutePicks.Help(GamePad.Active ? 1 : 0); }
+            else { scene.MouseX = scene.MouseY = float.NaN; scene.Help = keys; }
+            var box = WindowBox();
             // the camera covers the map only (last frame's), not the info strip that hangs below it
             var area = scene.MapArea;
             if (area.X != box.X || area.Y != box.Y || area.W != box.W || area.H > box.H || area.H <= 0) area = box;
@@ -571,10 +632,6 @@ internal static class SidePreview
             }
             if (follow && Snap.HasShip && Plugin.Settings.FollowHeading) previewHeading.Update(scene.Cam, Snap.ShipVel, Snap.ShipFwd, dt);
             scene.Cam.Tick(dt);
-            string keys = KeysHelp();
-            if (pip) { scene.MouseX = mx; scene.MouseY = my; scene.Help = ""; }
-            else if (cursorFree) { scene.MouseX = mx; scene.MouseY = my; scene.Help = PreviewHelp(keys) + RoutePicks.Help(GamePad.Active ? 1 : 0); }
-            else { scene.MouseX = scene.MouseY = float.NaN; scene.Help = keys; }
             scene.Draw(canvas, box);
             KeepClear.Add(box);
             // FOLLOW toggle, top right of the preview (clickable while the cursor is free)
@@ -592,8 +649,17 @@ internal static class SidePreview
                 canvas.Rect(followBox.X, followBox.Y, fw, fh, MapColor.Rgb(0x0A121C, 200));
                 canvas.Text(ft, followBox.X + fpx * 0.8f, followBox.Y + fpx * 0.35f, fpx, MapScene.ShipColor);
             }
+            // FRAME ROUTE under it, only while a route is shown and the cursor is there to click it
+            if (cursorFree && HasRoute)
+            {
+                string rt = "FRAME ROUTE";
+                float rw = canvas.TextWidth(rt, fpx) + fpx * 1.6f;
+                frameBox = new Box(box.Right - rw - fpx * 0.6f, followBox.Bottom + fpx * 0.4f, rw, fh);
+                if (ui.Button(frameBox, rt, fpx, MapScene.PlanCol, false) && !ui.Released) FrameRoute();
+            }
+            else frameBox = default;
         }
-        else followBox = default;
+        else { followBox = default; frameBox = default; }
     }
 
     /// <summary>The full map picks its camera up from the preview's.</summary>

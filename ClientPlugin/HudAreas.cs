@@ -19,9 +19,15 @@ internal static class HudAreas
 
     public static void Load()
     {
-        try { api = new HudAreasApi("3D Star Map", Mine, "3D Star Map settings (" + Binds.Settings.Display + ")", Temporary); api.Load(); }
+        try { api = new HudAreasApi("3D Star Map", Mine, "3D Star Map settings (" + Binds.Settings.Display + ")", Temporary, Move); api.Load(); }
         catch (Exception e) { api = null; Plugin.Log("HUD areas: not shared with the other plugins: " + e.Message); }
         try { HudAreasVanilla.Load(); } catch (Exception e) { Plugin.Log("HUD areas: the game's own HUD isn't listed: " + e.Message); }
+    }
+
+    /// <summary>Another plugin (Virtual Displays' HUD tab) moves or resizes one of the map's areas. Never throws.</summary>
+    private static void Move(string name, Vector4 rect)
+    {
+        try { SidePreview.MoveArea(name, rect); } catch (Exception e) { Plugin.LogThrottled("HUD areas: move failed: " + e.Message); }
     }
 
     public static void Unload()

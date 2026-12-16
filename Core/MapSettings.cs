@@ -84,6 +84,8 @@ public sealed class MapSettings
     public string PipCorner = "TR";
     /// <summary>PiP size factor (0.5 to 2).</summary>
     public float PipSize = 1f;
+    /// <summary>The pinned map's top left where the player dragged it, as fractions of the display; below 0 = in its corner.</summary>
+    public float PipX = -1, PipY = -1;
     /// <summary>The pinned map is shown in third person only (hidden while the camera is in first person).</summary>
     public bool PipThirdPerson;
     /// <summary>The pinned map, while it follows your ship, zooms by the ship's speed (<see cref="MapScene.SpeedViewDistance"/>).</summary>
@@ -155,6 +157,8 @@ public sealed class MapSettings
                     case "PipThirdPerson": s.PipThirdPerson = B(v, false); break;
                     case "PipSpeedZoom": s.PipSpeedZoom = B(v, true); break;
                     case "PipSize": s.PipSize = (float)D(v, 1); break;
+                    case "PipX": s.PipX = (float)D(v, -1); break;
+                    case "PipY": s.PipY = (float)D(v, -1); break;
                     case "DestView": s.DestView = B(v, true); break;
                     case "DestViewCorner": s.DestViewCorner = SideLayout.Corner(v) ?? "TL"; break;
                     case "DestViewSize": s.DestViewSize = (float)D(v, 1); break;
@@ -215,6 +219,7 @@ public sealed class MapSettings
         s.Pitch = Math.Max(OrbitCamera.MinPitch, Math.Min(OrbitCamera.MaxPitch, s.Pitch));
         s.PreviewSize = Math.Max(0.5f, Math.Min(1.5f, float.IsNaN(s.PreviewSize) ? 1 : s.PreviewSize));
         s.PipSize = Math.Max(0.5f, Math.Min(2f, float.IsNaN(s.PipSize) ? 1 : s.PipSize));
+        if (float.IsNaN(s.PipX) || float.IsNaN(s.PipY) || s.PipX < 0 || s.PipY < 0 || s.PipX > 1 || s.PipY > 1) s.PipX = s.PipY = -1;
         s.DestViewSize = Math.Max(0.5f, Math.Min(2f, float.IsNaN(s.DestViewSize) ? 1 : s.DestViewSize));
         s.DestViewRangeKm = SDX2_SystemMap.DestView.ClampRangeKm(s.DestViewRangeKm);
         return s;
@@ -229,7 +234,7 @@ public sealed class MapSettings
         L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenLast", SecondScreenLast);
         L("SecondScreenMode", SecondScreenMode); L("SecondScreenWindow", SecondScreenWindow);
         L("OnlyInCockpit", OnlyInCockpit); L("AvoidPanels", AvoidPanels); L("FollowHeading", FollowHeading); L("ShipIconFromShip", ShipIconFromShip); L("ShipIconSide", ShipIconSide); L("PerShip", PerShip); L("Ultra", Ultra); L("DefaultGridKm", DefaultGridKm); L("ShowMapWithNav", ShowMapWithNav); L("PreviewLeft", PreviewLeft); L("PreviewSize", PreviewSize); L("Theme", Theme);
-        L("Pip", Pip); L("FixSpeedometer", FixSpeedometer); L("PipCorner", PipCorner); L("PipSize", PipSize); L("PipThirdPerson", PipThirdPerson); L("PipSpeedZoom", PipSpeedZoom); L("DestView", DestView); L("DestViewCorner", DestViewCorner); L("DestViewSize", DestViewSize); L("DestViewRangeKm", DestViewRangeKm); L("DestViewReplacesMap", DestViewReplacesMap); L("FeedNoise", FeedNoise);
+        L("Pip", Pip); L("FixSpeedometer", FixSpeedometer); L("PipCorner", PipCorner); L("PipSize", PipSize); L("PipX", PipX); L("PipY", PipY); L("PipThirdPerson", PipThirdPerson); L("PipSpeedZoom", PipSpeedZoom); L("DestView", DestView); L("DestViewCorner", DestViewCorner); L("DestViewSize", DestViewSize); L("DestViewRangeKm", DestViewRangeKm); L("DestViewReplacesMap", DestViewReplacesMap); L("FeedNoise", FeedNoise);
         L("Yaw", Yaw); L("Pitch", Pitch);
         L("Grid", Options.Grid); L("Orbits", Options.Orbits); L("Sectors", Options.Sectors); L("Stations", Options.Stations);
         L("Gps", Options.Gps); L("Labels", Options.Labels); L("Moons", Options.Moons); L("Trail", Options.Trail);

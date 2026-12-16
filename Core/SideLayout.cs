@@ -42,15 +42,32 @@ public static class SideLayout
     /// The picture-in-picture window in a corner (TR/TL/BR/BL). scale = size factor (0.5 to 2). The top corners sit below
     /// the bottom corners sit above the toolbar.
     /// </summary>
-    public static Box Pip(float screenW, float screenH, float scale, string corner)
+    public static Box Pip(float screenW, float screenH, float scale, string corner) => Pip(screenW, screenH, scale, corner, -1, -1);
+
+    /// <summary>The same, or at a place of the player's own: fx, fy = its top left as fractions of the display (below 0 = in its corner), kept on the display.</summary>
+    public static Box Pip(float screenW, float screenH, float scale, string corner, float fx, float fy)
     {
         float s = Math.Max(0.5f, Math.Min(2f, scale));
         float w = Math.Min(screenW * 0.45f, screenH * 0.36f * s), h = Math.Min(screenH * 0.6f, w * 0.85f);
+        if (fx >= 0 && fy >= 0)
+            return new Box(Math.Max(0, Math.Min(screenW - w, fx * screenW)), Math.Max(0, Math.Min(screenH - h, fy * screenH)), w, h);
         float margin = screenH * 0.02f;
         bool left = corner == "TL" || corner == "BL", bottom = corner == "BR" || corner == "BL";
         float x = left ? margin : screenW - w - margin;
         float y = bottom ? screenH - h - screenH * 0.14f : screenH * 0.1f;
         return new Box(x, y, w, h);
+    }
+
+    /// <summary>The pinned map's size factor that makes it this wide (px), within its limits.</summary>
+    public static float PipScale(float screenH, float width) => Math.Max(0.5f, Math.Min(2f, width / Math.Max(1f, screenH * 0.36f)));
+
+    /// <summary>The side window's size factor that makes it this wide (px) on that side of the list, within its limits.</summary>
+    public static float WindowScale(float screenW, float screenH, bool left, float width)
+    {
+        var list = FnbList(screenW, screenH);
+        float margin = screenH * 0.022f, gap = screenH * 0.022f;
+        float room = left ? list.X - gap - margin : screenW - list.Right - gap - margin;
+        return Math.Max(0.5f, Math.Min(1.5f, width / Math.Max(1f, Math.Min(room, screenH * 0.75f))));
     }
 
     /// <summary>How much of a box other things cover: the summed overlap with each, in square pixels (0 = clear of them all).</summary>
@@ -71,9 +88,16 @@ public static class SideLayout
     /// to a clear spot, shrinking as far as <see cref="MinFit"/> of its size to find one; the side of the list where it
     /// stays largest wins (its own side on a tie). With no clear spot on either side it stays where less of it is covered.
     /// </summary>
-    public static Box Box(float screenW, float screenH, float scale, bool left, float strip, IReadOnlyList<Box> taken)
+    public static Box Box(float screenW, float screenH, float scale, bool left, float strip, IReadOnlyList<Box> taken) => Box(screenW, screenH, scale, left, (w, h) => strip, taken);
+
+    /// <summary>
+    /// The same, with the strip's height asked for each width tried (strip(width, map height)): a narrower window wraps
+    /// its key bar over more lines, so the strip of the window as last drawn is not the strip of the one being placed.
+    /// Taking last frame's made the window hop between two places every frame.
+    /// </summary>
+    public static Box Box(float screenW, float screenH, float scale, bool left, Func<float, float, float> strip, IReadOnlyList<Box> taken)
     {
-        var own = Box(screenW, screenH, scale, left, strip);
+        var own = Box(screenW, screenH, scale, left, strip, 1f);
         if (taken == null || taken.Count == 0 || Covered(own, taken) <= 0) return own;
         Box best = own; float bestFit = 0;
         foreach (bool side in new[] { left, !left })
@@ -85,7 +109,7 @@ public static class SideLayout
                 break;
             }
         if (bestFit > 0) return best;
-        var other = Box(screenW, screenH, scale, !left, strip);
+        var other = Box(screenW, screenH, scale, !left, strip, 1f);
         return Covered(other, taken) < Covered(own, taken) ? other : own;
     }
 
@@ -111,9 +135,9 @@ public static class SideLayout
 
     /// <summary>The side window: right of the list (or left with left = true), its map 70% of the screen tall. scale = user size factor.
     /// strip = the info strip that hangs below the map (MapScene.Strip): the window grows by it, staying centred and on screen.</summary>
-    public static Box Box(float screenW, float screenH, float scale, bool left = false, float strip = 0) => Box(screenW, screenH, scale, left, strip, 1f);
+    public static Box Box(float screenW, float screenH, float scale, bool left = false, float strip = 0) => Box(screenW, screenH, scale, left, (w, h) => strip, 1f);
 
-    private static Box Box(float screenW, float screenH, float scale, bool left, float strip, float fit)
+    private static Box Box(float screenW, float screenH, float scale, bool left, Func<float, float, float> stripFor, float fit)
     {
         var list = FnbList(screenW, screenH);
         float margin = screenH * 0.022f, gap = screenH * 0.022f;
@@ -122,6 +146,7 @@ public static class SideLayout
         w = Math.Min(w, Math.Max(240, room)) * fit; // (fit: shrunk to sit between other panels)
         float h = Math.Min(screenH * 0.7f, w * 1.15f);
         float x = left ? list.X - gap - w : list.Right + gap;
+        float strip = stripFor != null ? stripFor(w, h) : 0;
         h = Math.Min(h + Math.Max(0, strip), screenH - 2 * margin);
         return new Box(x, (screenH - h) / 2, w, h);
     }

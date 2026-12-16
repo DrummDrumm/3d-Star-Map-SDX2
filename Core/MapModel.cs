@@ -59,6 +59,8 @@ public sealed class MapSnapshot
     public readonly List<Marker> Gps = new List<Marker>();
     /// <summary>Where the ship has been since you took it (or since the world loaded).</summary>
     public readonly ShipTrail Trail = new ShipTrail();
+    /// <summary>The ship's measured change of velocity, for the line ahead: is it braking, and how hard.</summary>
+    public readonly ShipBurn Burn = new ShipBurn();
     /// <summary>Your own points of interest: the GPS points you named place.POI, shown on the HUD or not.</summary>
     public readonly List<Marker> Marked = new List<Marker>();
     /// <summary>The server's points of interest that aren't discovered stations (from SDX2's GameCore mod, the ones in the N list).</summary>
