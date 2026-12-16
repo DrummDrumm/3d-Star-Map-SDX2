@@ -681,7 +681,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
     private void ResetDefaults()
     {
         var s = Plugin.Settings; var d = new MapSettings();
-        s.OnlyInCockpit = d.OnlyInCockpit; s.ShowMapWithNav = d.ShowMapWithNav; s.FollowHeading = d.FollowHeading; s.PreviewLeft = d.PreviewLeft; s.AvoidPanels = d.AvoidPanels;
+        s.OnlyInCockpit = d.OnlyInCockpit; s.ShowMapWithNav = d.ShowMapWithNav; s.FollowHeading = d.FollowHeading; s.PreviewLeft = d.PreviewLeft; s.PreviewX = s.PreviewY = -1; s.AvoidPanels = d.AvoidPanels;
         s.PreviewSize = d.PreviewSize; s.DefaultGridKm = d.DefaultGridKm; MapScene.DefaultGridKm = d.DefaultGridKm; s.Theme = d.Theme; s.Palettes.Clear(); s.Colors.Clear(); s.ApplyLook();
         s.ShipIconFromShip = d.ShipIconFromShip; MapScene.ShipIconFromShip = d.ShipIconFromShip; s.ShipIconSide = d.ShipIconSide; OwnShipIcon.Refresh(); s.Ultra = d.Ultra; SidePreview.ApplyQuality(d.Ultra);
         s.PipCorner = d.PipCorner; s.PipX = s.PipY = -1; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);

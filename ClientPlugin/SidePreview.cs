@@ -287,7 +287,7 @@ internal static class SidePreview
         {
             bool mapUp = drawn && Visible && !PipHidden && GivenUp == null;
             if (s.Pip || InPip) AddArea(list, PinnedArea, SideLayout.Pip(w, h, s.PipSize, s.PipCorner, s.PipX, s.PipY), mapUp && InPip, w, h);
-            AddArea(list, WindowArea, SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, StripFor, SDX2_SystemMap.HudAreas.Taken(w, h)), mapUp && !InPip, w, h);
+            AddArea(list, WindowArea, NavBox(w, h), mapUp && !InPip, w, h);
             return;
         }
         var dest = DestinationView.Shown;
@@ -327,8 +327,8 @@ internal static class SidePreview
     /// <summary>
     /// Puts one of the map's HUD areas at rect (fractions of the display): from the map's own settings picture and,
     /// through the shared HUD areas, from Virtual Displays' HUD tab. The pinned map goes where it is put, at the size
-    /// its width gives; the map window stays beside the N list, on the side it is dragged to, at the size its width
-    /// gives. Both within their size limits and on the display. Other names are ignored. save: write the settings now.
+    /// its width gives; the map window too, and it goes back beside the N list when put near its place there.
+    /// Both within their size limits and on the display. Other names are ignored. save: write the settings now.
     /// </summary>
     public static void MoveArea(string name, VRageMath.Vector4 rect, bool save = true)
     {
@@ -344,10 +344,24 @@ internal static class SidePreview
         }
         else if (name == WindowArea)
         {
-            // (no width given: only moved, so its middle is where its present width puts it)
-            float half = (rect.Z > 0 ? rect.Z : SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft).W / w) / 2;
-            s.PreviewLeft = rect.X + half < 0.5f;
-            if (rect.Z > 0) s.PreviewSize = SideLayout.WindowScale(w, h, s.PreviewLeft, rect.Z * w);
+            // no width given: only moved. A width with its place unchanged: only resized, and it stays where it is.
+            var now = NavBox(w, h);
+            bool sized = rect.Z > 0;
+            bool moved = !sized || Math.Abs(rect.X - now.X / w) > 0.002f || Math.Abs(rect.Y - now.Y / h) > 0.002f;
+            float half = (sized ? rect.Z : now.W / w) / 2;
+            if (moved) s.PreviewLeft = rect.X + half < 0.5f;
+            if (sized) s.PreviewSize = SideLayout.WindowScale(w, h, s.PreviewLeft, rect.Z * w);
+            if (moved)
+            {
+                // let go near its place beside the N list: it is back there (and keeps clear of other panels again)
+                var home = SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, StripFor, null);
+                if (Math.Abs(rect.X - home.X / w) < 0.02f && Math.Abs(rect.Y - home.Y / h) < 0.03f) s.PreviewX = s.PreviewY = -1;
+                else
+                {
+                    var b = SideLayout.Placed(home, w, h, Math.Max(0, Math.Min(1, rect.X)), Math.Max(0, Math.Min(1, rect.Y)));
+                    s.PreviewX = b.X / w; s.PreviewY = b.Y / h;
+                }
+            }
         }
         else return;
         if (save) Plugin.SaveSettings();
@@ -358,7 +372,16 @@ internal static class SidePreview
         var full = MyGuiManager.GetFullscreenRectangle();
         var s = Plugin.Settings;
         return InPip ? SideLayout.Pip(full.Width, full.Height, s.PipSize, s.PipCorner, s.PipX, s.PipY)
-            : SideLayout.Box(full.Width, full.Height, s.PreviewSize, s.PreviewLeft, StripFor, SDX2_SystemMap.HudAreas.Taken(full.Width, full.Height));
+            : NavBox(full.Width, full.Height);
+    }
+
+    /// <summary>The map window: where the player dragged it, else beside the N list (there it keeps clear of other panels).</summary>
+    private static Box NavBox(float w, float h)
+    {
+        var s = Plugin.Settings;
+        if (s.PreviewX >= 0 && s.PreviewY >= 0)
+            return SideLayout.Placed(SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, StripFor, null), w, h, s.PreviewX, s.PreviewY);
+        return SideLayout.Box(w, h, s.PreviewSize, s.PreviewLeft, StripFor, SDX2_SystemMap.HudAreas.Taken(w, h));
     }
 
     /// <summary>Picture-in-picture on or off (Alt+key, the cockpit toolbar action). Returns the message to show.</summary>

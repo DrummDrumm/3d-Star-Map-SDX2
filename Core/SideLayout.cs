@@ -70,6 +70,10 @@ public static class SideLayout
         return Math.Max(0.5f, Math.Min(1.5f, width / Math.Max(1f, Math.Min(room, screenH * 0.75f))));
     }
 
+    /// <summary>A window of own's size with its top left at fx, fy (fractions of the display), kept on the display.</summary>
+    public static Box Placed(Box own, float screenW, float screenH, float fx, float fy) =>
+        new Box(Math.Max(0, Math.Min(screenW - own.W, fx * screenW)), Math.Max(0, Math.Min(screenH - own.H, fy * screenH)), own.W, own.H);
+
     /// <summary>How much of a box other things cover: the summed overlap with each, in square pixels (0 = clear of them all).</summary>
     public static float Covered(Box b, IReadOnlyList<Box> taken)
     {

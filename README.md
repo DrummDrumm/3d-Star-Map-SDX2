@@ -90,7 +90,7 @@ no keys, no map, no toolbar actions, no speed-dial fix. Only its settings window
 - **Frame route:** while a route is shown and the mouse cursor is up, the map window and the pinned map have a
   **FRAME ROUTE** button under FOLLOW SHIP. It brings the whole route into view and stops following the ship.
 - **Placing the map:** in Settings, Map, the screen-layout picture shows the pinned map and the map window. Drag
-  the pinned map anywhere; drag the map window to the other side of the N list; pull the bottom right corner or
+  the pinned map or the map window anywhere (let the map window go near its place beside the N list and it is back there); pull the bottom right corner or
   use the wheel to resize. Virtual Displays' HUD tab can move and resize them the same way. Picking a corner (or
   `Q` in the full map) puts the pinned map back in a corner.
 - **Toolbar:** *pin the map* and *full map* can be put on a cockpit's toolbar.
@@ -225,7 +225,7 @@ Everything is kept in `%AppData%\SpaceEngineers\Storage\SDX2_SystemMap.ini` (the
 - `ShowMapWithNav` (the map window opens with the N list), `FollowHeading` (on);
 - `PreviewLeft`, `PreviewSize` (0.5–1.5);
 - `FixSpeedometer` (on): the HUD speed dial shows Flip and Burn's real speed, so it doesn't flicker to 150 m/s;
-- `Pip`, `PipCorner` (`TR`, `TL`, `BR`, `BL`), `PipSize` (0.5–2), `PipX` / `PipY` (-1; where the pinned map was dragged to, as fractions of the display; -1 = in its corner), `PipThirdPerson` (off; on = the pinned map hides in first person);
+- `Pip`, `PipCorner` (`TR`, `TL`, `BR`, `BL`), `PipSize` (0.5–2), `PreviewX` / `PreviewY` (-1; where the map window was dragged to, -1 = beside the N list), `PipX` / `PipY` (-1; where the pinned map was dragged to, as fractions of the display; -1 = in its corner), `PipThirdPerson` (off; on = the pinned map hides in first person);
 - `SecondScreen` (off), `SecondScreenMonitor` (0 = auto, else screen 1, 2...), `SecondScreenLast` (the monitor the
   window was last moved to: it opens there again); while it fills its monitor it leaves a strip free for Protogen
   Systems Damage Control's second screen, when that plugin is set to share the screen (its Screen tab);

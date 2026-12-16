@@ -476,6 +476,9 @@ internal static class Program
         var put = SideLayout.Pip(1920, 1080, 1, "TR", 0.25f, 0.5f); var off = SideLayout.Pip(1920, 1080, 1, "TR", 0.99f, 0.99f);
         Check(Math.Abs(put.X - 480) < 0.5f && Math.Abs(put.Y - 540) < 0.5f && put.W == tr.W && put.H == tr.H && off.Right <= 1920.01f && off.Bottom <= 1080.01f
             && SideLayout.Pip(1920, 1080, 1, "TR", -1, 0.5f).Equals(tr), "pip: goes where it is dragged, kept on the display; not dragged = its corner");
+        var free = SideLayout.Placed(tr, 1920, 1080, 0.1f, 0.2f); var edge = SideLayout.Placed(tr, 1920, 1080, 1f, 1f);
+        Check(Math.Abs(free.X - 192) < 0.5f && Math.Abs(free.Y - 216) < 0.5f && free.W == tr.W && free.H == tr.H && Math.Abs(edge.Right - 1920) < 0.5f && Math.Abs(edge.Bottom - 1080) < 0.5f,
+            "map window: goes where it is dragged at its own size, kept on the display");
         Check(Math.Abs(SideLayout.PipScale(1080, big.W) - 2) < 1e-3 && Math.Abs(SideLayout.PipScale(1080, tr.W) - 1) < 1e-3 && SideLayout.PipScale(1080, 5) == 0.5f && SideLayout.PipScale(1080, 5000) == 2f,
             "pip: resized by its width, within its size limits");
         {
