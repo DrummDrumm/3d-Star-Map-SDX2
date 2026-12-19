@@ -6,6 +6,10 @@ A standalone Pulsar client plugin: an interactive 3D map of the Sigma Draconis E
 worlds, the asteroid fields, the sector borders, your ship, your saved GPS points and the destination picked in
 Flip and Burn's N list. It plans no routes and flies nothing. Written from scratch.
 
+**Bugs, questions and feature requests:** join the [Protogen Systems Discord](https://discord.gg/7385kKGj8T), or open an
+[issue on GitHub](https://github.com/DrummDrumm/3d-Star-Map-SDX2/issues). For a bug, say what you were doing and what happened, and
+add a screenshot or your game log if you can (check the log for personal details before posting it).
+
 ## Summary
 
 - **What it is:** a client-side Pulsar plugin for SDX2 that draws a 3D map of the system which you can turn, move
