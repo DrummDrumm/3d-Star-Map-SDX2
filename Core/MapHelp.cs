@@ -91,5 +91,9 @@ public static class MapHelp
             "- A station is missing: add its GPS point, named region.place.STN, to your GPS list, or discover it in game.\n" +
             "- A key does something else too: it is also one of the game's controls (it shows (!) on the Keys tab); rebind it.\n" +
             "- The settings file is Storage\\SDX2_SystemMap.ini in the game's AppData folder; ships' own settings are in Storage\\SDX2_SystemMap_Ships."),
+
+        ("BUGS, QUESTIONS AND REQUESTS",
+            "- Join the Protogen Systems Discord with the Discord button below, or at discord.gg/7385kKGj8T.\n" +
+            "- For a bug, say what you were doing and what happened. A screenshot or your game log helps; check the log for personal details before you post it."),
     };
 }

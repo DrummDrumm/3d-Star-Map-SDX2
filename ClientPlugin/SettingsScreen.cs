@@ -184,6 +184,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
             onButtonClick: b => ResetDefaults()));
         Controls.Add(new MyGuiControlButton(new Vector2(0.1f, bottom), text: new StringBuilder("Close"),
             originAlign: MyGuiDrawAlignEnum.HORISONTAL_CENTER_AND_VERTICAL_BOTTOM, onButtonClick: b => CloseScreen()));
+        Controls.Add(new MyGuiControlButton(new Vector2(W / 2 - 0.03f, bottom), text: new StringBuilder("Discord"), toolTip: DiscordLink.Tip,
+            originAlign: MyGuiDrawAlignEnum.HORISONTAL_RIGHT_AND_VERTICAL_BOTTOM, onButtonClick: b => DiscordLink.Open()));
         // whose settings these are
         float keepX = -W / 2 + 0.03f, keepY = bottom - 0.03f;
         const string keepTip = "Each ship: every ship you sit in keeps its own settings, keys, colours and icon, saved under its name (a ship seen for the first time starts from the set for all ships).\n"
