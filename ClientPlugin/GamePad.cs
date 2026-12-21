@@ -37,50 +37,105 @@ internal static class GamePad
     public static bool BReleased => Active && Gui(MyControlsGUI.CANCEL, MyControlStateType.NEW_RELEASED);
     public static bool BDown => Active && Gui(MyControlsGUI.CANCEL, MyControlStateType.PRESSED);
 
-    /// <summary>The controller's shortcut: RB + Select = the full map.</summary>
+    /// <summary>The controller's shortcut: the full map (RB + View unless rebound).</summary>
     public enum Shortcut { None, FullMap }
 
-    /// <summary>
-    /// Select (View / Back, the game's J07) went down this update with RB (J06) held and LB (J05) not. Read
-    /// from the buttons themselves, whatever the game has bound to them.
-    /// </summary>
-    public static Shortcut Pressed()
+    /// <summary>The full map's binding fired this update. Read from the buttons themselves, whatever the game has bound to them.</summary>
+    public static Shortcut Pressed() => Fired(Binds.PadFullMap) ? Shortcut.FullMap : Shortcut.None;
+
+    // ---- the buttons, by the names bindings use (J01..J16, LT, RT)
+    private static double trigAt = -1;
+    private static bool lt, rt, ltWasT, rtWasT;
+
+    private static void Triggers(IMyInput i)
+    {
+        if (Plugin.Now == trigAt) return;
+        trigAt = Plugin.Now; ltWasT = lt; rtWasT = rt;
+        // XInput's own axes, or the shared Z axis of an older pad (left = +, right = -)
+        rt = Math.Max(Axis(i, MyJoystickAxesEnum.ZRight), Axis(i, MyJoystickAxesEnum.Zneg)) > 0.5f;
+        lt = Math.Max(Axis(i, MyJoystickAxesEnum.ZLeft), Axis(i, MyJoystickAxesEnum.Zpos)) > 0.5f;
+    }
+
+    /// <summary>The button is down now.</summary>
+    public static bool Down(string b)
     {
         try
         {
             var i = MyInput.Static;
-            if (i == null || !i.IsJoystickConnected() || !i.IsJoystickButtonNewPressed(MyJoystickButtonsEnum.J07)) return Shortcut.None;
-            bool lb = i.IsJoystickButtonPressed(MyJoystickButtonsEnum.J05), rb = i.IsJoystickButtonPressed(MyJoystickButtonsEnum.J06);
-            return rb && !lb ? Shortcut.FullMap : Shortcut.None;
+            if (i == null || !i.IsJoystickConnected() || b == null) return false;
+            if (b == "LT" || b == "RT") { Triggers(i); return b == "LT" ? lt : rt; }
+            return Enum.TryParse(b, out MyJoystickButtonsEnum e) && i.IsJoystickButtonPressed(e);
         }
-        catch (Exception e) { Plugin.LogThrottled("controller read failed: " + e.Message); return Shortcut.None; }
+        catch { return false; }
     }
 
-    private static bool selectHeld;
+    /// <summary>The button went down this update.</summary>
+    public static bool NewDown(string b)
+    {
+        try
+        {
+            var i = MyInput.Static;
+            if (i == null || !i.IsJoystickConnected() || b == null) return false;
+            if (b == "LT" || b == "RT") { Triggers(i); return b == "LT" ? lt && !ltWasT : rt && !rtWasT; }
+            return Enum.TryParse(b, out MyJoystickButtonsEnum e) && i.IsJoystickButtonNewPressed(e);
+        }
+        catch { return false; }
+    }
+
+    /// <summary>All the controller's buttons by binding name: J01..J16, LT, RT.</summary>
+    public static readonly string[] AllButtons = BuildAll();
+    private static string[] BuildAll()
+    {
+        var a = new string[18];
+        for (int k = 0; k < 16; k++) a[k] = "J" + (k + 1).ToString("00");
+        a[16] = "LT"; a[17] = "RT";
+        return a;
+    }
 
     /// <summary>
-    /// From the game screen's input, each update: Select went down with RB or LB held (one of the shortcuts above) and
-    /// hasn't been let go yet, plus the update it comes up in. The game screen skips its input meanwhile, so the
-    /// game's own Select action (the control panel) doesn't open as well, whether it acts on the press or the release.
+    /// The binding fired this update: one of its ways has its last button new and the others held, with LB and RB
+    /// held exactly as it has them (so R3 alone and LB+RB+R3 don't both fire).
+    /// </summary>
+    public static bool Fired(PadCombo c)
+    {
+        if (c == null || c.IsNone) return false;
+        foreach (var way in c.Ways)
+        {
+            if (!NewDown(way[way.Length - 1])) continue;
+            bool ok = true;
+            for (int k = 0; k < way.Length - 1 && ok; k++) ok = Down(way[k]);
+            if (ok && Array.IndexOf(way, PadCombo.LB) < 0 && Down(PadCombo.LB)) ok = false;
+            if (ok && Array.IndexOf(way, PadCombo.RB) < 0 && Down(PadCombo.RB)) ok = false;
+            if (ok) return true;
+        }
+        return false;
+    }
+
+    private static string chordHeld;
+
+    /// <summary>
+    /// From the game screen's input, each update: the full map's binding (when it is a chord of two or more buttons)
+    /// fired and its last button hasn't been let go yet, plus the update it comes up in. The game screen skips its
+    /// input meanwhile, so the game's own action on that button (View: the control panel) doesn't happen as well,
+    /// whether it acts on the press or the release.
     /// </summary>
     public static bool SelectShortcutHeld()
     {
         try
         {
             var i = MyInput.Static;
-            if (i == null || !i.IsJoystickConnected()) return selectHeld = false;
-            bool select = i.IsJoystickButtonPressed(MyJoystickButtonsEnum.J07);
-            if (i.IsJoystickButtonNewPressed(MyJoystickButtonsEnum.J07))
-            {
-                bool lb = i.IsJoystickButtonPressed(MyJoystickButtonsEnum.J05), rb = i.IsJoystickButtonPressed(MyJoystickButtonsEnum.J06);
-                selectHeld = lb != rb;
-            }
-            bool was = selectHeld;
-            if (!select) selectHeld = false;
+            if (i == null || !i.IsJoystickConnected()) { chordHeld = null; return false; }
+            var c = Binds.PadFullMap;
+            foreach (var way in c.Ways)
+                if (way.Length > 1 && Fired(OneWay(way))) chordHeld = way[way.Length - 1];
+            bool was = chordHeld != null;
+            if (chordHeld != null && !Down(chordHeld)) chordHeld = null;
             return was;
         }
-        catch { return selectHeld = false; }
+        catch { chordHeld = null; return false; }
     }
+
+    private static PadCombo OneWay(string[] way) { var p = new PadCombo(); p.Ways.Add(way); return p; }
 
     /// <summary>B (the game's J02) went down this update, read from the button itself: closes what Esc closes.</summary>
     public static bool BackPressed

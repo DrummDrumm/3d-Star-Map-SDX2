@@ -69,6 +69,10 @@ no keys, no map, no toolbar actions, no speed-dial fix. Only its settings window
 - The map window also opens by itself beside Flip and Burn's N list (`ShowMapWithNav`).
 - **Mouse:** drag to turn the view, right-drag to move it, wheel to zoom, click a world, station or GPS point to
   focus on it. Hover for its name and distance.
+- **Search:** Ctrl+F (or SEARCH) on the full-screen map: type part of a name and the worlds, moons, sectors, stations and
+  GPS points that have it are listed, nearest first among equal matches. Enter or a click flies the view there;
+  Shift+Enter or Shift+click makes it the destination when the Route Planner is loaded. While the search is open the
+  letter keys type; Esc closes the search, a second Esc the map.
 - **Full-screen map keys:** F frames your ship and destination again, S follows the ship, U turns the view with the
   ship, K changes the theme. The show toggles (grid, orbits, labels and so on) are keys and also buttons in the title
   bar.
@@ -113,13 +117,19 @@ controller's buttons while the controller is the input used last.
 | RT / LT | with the Route Planner: destination / add or remove a waypoint |
 | B | back |
 
+Every button above except the sticks, RB + LB held and B can be changed on the settings' **Keys** tab, under
+*CONTROLLER*: click a binding, then press the buttons (hold LB / RB first for a chord, as with RB + View). B cancels,
+Delete or Backspace unbinds. They are saved as `PadFullMap`, `PadFocus`, `PadFollow`, `PadFrame`, `PadTurn`,
+`PadSystem`, `PadDest` and `PadWaypoint` (`J01`..`J16`, `LT`, `RT` joined by `+`, other ways after a comma).
+
 **Mouse cursor while flying.** Hold **Ctrl+Alt** for a mouse cursor: it takes the mouse off the ship, so you can
 drag, zoom and click the map window without turning the ship; let go to return. The held key is shared by all the
 Protogen Systems plugins and can be changed on the Keys tab (*Mouse cursor*); it is kept in
 `%AppData%\SpaceEngineers\Storage\ProtogenCursor.cfg`.
 
 **Second screen.** The full map in its own window on another monitor, with touch: drag to turn, pinch to zoom, two
-fingers to move or twist, tap to focus. It never takes focus from the game (Ctrl+Alt+M; set it up on the Map tab).
+fingers to move or twist, tap to focus. It never takes focus from the game (Ctrl+Alt+M; set it up on the Map tab). With a Route
+Planner that offers it and a route set, FLIGHT INFO shows the route's figures there and HUD INFO puts them on the HUD.
 
 **Virtual Displays' screens.** With the **Protogen Systems - Virtual Displays** plugin loaded, its in-cockpit
 screens get one app, *MAP - System map*: the map round your ship, following it. It says *Not an SDX2 world* outside

@@ -56,7 +56,8 @@ public static class MapHelp
             "- Second screen: hold on a place then let go to make it the destination; the TAP button makes taps set the destination or waypoints."),
 
         ("CONTROLLER",
-            "- RB + Select opens the full-screen map.\n" +
+            "- These are the default buttons; each can be changed on the Keys tab (CONTROLLER).\n" +
+            "- RB + View (Select) opens the full-screen map.\n" +
             "- Full map: right stick moves the cursor, left stick moves the map. R3 focuses on what the cursor is on. " +
             "X follows the ship, Y frames it again, L3 turns with the ship.\n" +
             "- Hold RB + LB: right stick turns and tilts the view, left stick zooms.\n" +

@@ -56,6 +56,34 @@ internal static class Program
         string outDir = args.Length > 0 ? args[0] : Path.Combine(root, "previews");
         Directory.CreateDirectory(outDir);
         SystemData.SetKnownStations(TestStations()); // the plugin has none built in: these stand in for a player's GPS points
+        {
+            var pc = PadCombo.Parse("J06+J07");
+            Check(pc.ToString() == "J06+J07" && pc.Display == "RB+View", "pad binding: RB + View reads and shows");
+            var two = PadCombo.Parse("R3 or A");
+            Check(two.ToString() == "J10,J01" && two.Display == "R3 or A", "pad binding: two ways, by Xbox names");
+            Check(PadCombo.Parse("None").IsNone && PadCombo.Parse("J99").IsNone && PadCombo.Parse("").ToString() == "None", "pad binding: none, or nothing usable");
+            Check(PadCombo.Parse("Select+RB").ToString() == "J07+J06" && PadCombo.Parse("lt").ToString() == "LT", "pad binding: Select and trigger names, order kept");
+            var of = PadCombo.Of(new[] { "J06", "J05" }, "J10");
+            Check(of.ToString() == "J05+J06+J10", "pad binding: a captured chord puts LB, RB first, the pressed button last");
+            Check(PadCombo.Parse("J05+J06+J10").Overlaps(PadCombo.Parse("J06+J05+J10")) && !PadCombo.Parse("J10").Overlaps(PadCombo.Parse("J05+J06+J10")),
+                "pad binding: the same chord in any order is the same; R3 alone is not LB+RB+R3");
+            var ms = new MapSettings();
+            Check(PadCombo.Parse(ms.PadFullMap).Display == "RB+View" && PadCombo.Parse(ms.PadFocus).Display == "R3 or A" && PadCombo.Parse(ms.PadSystem).Display == "LB+RB+R3",
+                "pad binding: the defaults are the buttons the map used before");
+        }
+        {
+            Check(MapSearch.Rank("mars", "Mars") == 0 && MapSearch.Rank("mar", "Mars") == 1 && MapSearch.Rank("sta", "Tycho Station") == 2 && MapSearch.Rank("ars", "Mars") == 3 && MapSearch.Rank("x", "Mars") < 0,
+                "search: whole name, then start, then a word's start, then anywhere");
+            var sn = new MapSnapshot();
+            sn.Gps.Add(new MapSnapshot.Marker { Name = "Marshmallow cache", Pos = new V3(1, 2, 3) });
+            var f = MapSearch.Find("mars", sn, 8);
+            Check(f.Count >= 2 && f[0].Name == "Mars" && f.Exists(h => h.Name == "Marshmallow cache" && h.Kind == "GPS") && f.FindIndex(h => h.Name == "Mars") < f.FindIndex(h => h.Name == "Marshmallow cache"),
+                "search: Mars before a GPS point that starts with it, both listed");
+            Check(f.FindAll(h => h.Name == "Mars").Count == 1, "search: Mars the world and Mars the sector are one entry");
+            Check(MapSearch.Find("  ", sn, 8).Count == 0 && MapSearch.Find("e", sn, 3).Count == 3, "search: nothing for blank text, no more than asked");
+            var c = MapSearch.Find("ceres", null, 8);
+            Check(c.Count > 0 && c[0].View > 0, "search: works with no ship and gives a view distance");
+        }
 
         Sectors();
         Camera();

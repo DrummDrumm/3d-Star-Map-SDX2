@@ -10,11 +10,11 @@ namespace SDX2_SystemMap;
 /// <summary>
 /// The full-screen interactive map (Shift+M). Drag: orbit. Right-drag: pan. Wheel: zoom. Click a world, station,
 /// GPS or route point: focus the view on it. S: follow your ship (toggle). U: turn with the ship. F: frame. H: whole system.
-/// G/O/X/T/P/L/J: grid, orbits, sectors, stations, GPS, labels, moons. K: theme. Q: pinned map's corner. Esc or the map key: close.
-/// Controller: right stick cursor, left stick moves the map, R3 or A focuses, B closes the map like Esc.
+/// Ctrl+F: search by name. G/O/X/T/P/L/J: grid, orbits, sectors, stations, GPS, labels, moons. K: theme. Q: pinned map's corner. Esc or the map key: close.
+/// Controller: right stick cursor, left stick moves the map, R3 or A focuses (buttons rebindable on the Keys tab), B closes the map like Esc.
 /// The map only shows: nothing is set or planned from it.
 /// </summary>
-internal sealed class MapScreen : MyGuiScreenBase
+internal sealed partial class MapScreen : MyGuiScreenBase
 {
     private static MapScreen open;
     public static bool IsOpen => open != null;
@@ -85,9 +85,9 @@ internal sealed class MapScreen : MyGuiScreenBase
             const string s = MapScene.Sep;
             var o = scene.Opt;
             // the controller was used last: its buttons instead (the game's own switch, as its controller icons)
-            if (padMode) return "VIEW|Right stick cursor" + s + "Left stick move map" + s + "RB+LB + right stick turn / tilt" + s + "RB+LB + left stick zoom" + s + "R3 or A focus" + s + "X follow ship: " + On(follow) + s + "L3 turn with ship: " + On(Plugin.Settings.FollowHeading) + s + "Y frame" + s + "RB+LB + R3 whole system" + "\n"
-                + "MAP|B back" + s + "RB + Select close" + s + "Grid, orbits, labels, theme and the rest: keyboard";
-            return "VIEW|Drag orbit" + s + "Right-drag pan" + s + "Wheel zoom" + s + "Click focus" + s + "S follow ship: " + On(follow) + s + "U turn with ship: " + On(Plugin.Settings.FollowHeading) + s + "F frame" + s + "H whole system" + "\n"
+            if (padMode) return "VIEW|Right stick cursor" + s + "Left stick move map" + s + "RB+LB + right stick turn / tilt" + s + "RB+LB + left stick zoom" + s + SidePreview.Pad(Binds.PadFocus, "focus") + SidePreview.Pad(Binds.PadFollow, "follow ship: " + On(follow)) + SidePreview.Pad(Binds.PadTurn, "turn with ship: " + On(Plugin.Settings.FollowHeading)) + SidePreview.Pad(Binds.PadFrame, "frame") + SidePreview.Pad(Binds.PadSystem, "whole system", false) + "\n"
+                + "MAP|B back" + s + SidePreview.Pad(Binds.PadFullMap, "close") + "Grid, orbits, labels, theme and the rest: keyboard" + s + "Buttons: Keys tab";
+            return "VIEW|Drag orbit" + s + "Right-drag pan" + s + "Wheel zoom" + s + "Click focus" + s + "S follow ship: " + On(follow) + s + "U turn with ship: " + On(Plugin.Settings.FollowHeading) + s + "F frame" + s + "H whole system" + s + "Ctrl+F search" + "\n"
                 + "SHOW|G grid: " + On(o.Grid) + s + "O orbits: " + On(o.Orbits) + s + "X sectors: " + On(o.Sectors) + s + "T stations: " + On(o.Stations) + s + "P GPS: " + On(o.Gps) + s + "L labels: " + On(o.Labels) + s + "V trail: " + On(o.Trail) + s + "J moons: " + On(o.Moons) + s + "K theme: " + MapTheme.Current.Name + s + "Q pinned map corner" + s + "Esc close";
         }
     }
@@ -96,15 +96,23 @@ internal sealed class MapScreen : MyGuiScreenBase
     {
         var input = MyInput.Static;
         // Esc first: the base screen's own Esc handling is off, so it can't fall through to the game's main menu
-        if (input != null && input.IsNewKeyPressed(MyKeys.Escape) && State == MyGuiScreenState.OPENED) { CloseScreen(); return; }
+        if (input != null && input.IsNewKeyPressed(MyKeys.Escape) && State == MyGuiScreenState.OPENED) { if (searchOpen) CloseSearch(); else CloseScreen(); return; }
         // B: the same, when it's let go (as the game's message boxes do), so nothing under the map sees it come up as new
         if (!receivedFocusInThisUpdate && GamePad.BPressed) bHere = true;
         if (bHere && GamePad.BReleased && State == MyGuiScreenState.OPENED) { bHere = false; CloseScreen(); return; }
         if (!GamePad.BDown && !GamePad.BReleased) bHere = false;
         base.HandleInput(receivedFocusInThisUpdate);
         if (input == null || receivedFocusInThisUpdate) return;
+        if (input.IsAnyCtrlKeyPressed() && input.IsNewKeyPressed(MyKeys.F)) { if (searchOpen) CloseSearch(); else OpenSearch(); return; }
+        if (searchOpen)
+        {
+            // the keys type into the search: only the mouse moves the map
+            SearchKeys(input);
+            MouseInput(input, false);
+            return;
+        }
         if (Binds.Map.Pressed()) { SidePreview.CycleOff(); CloseScreen(); return; } // the map key's last step: off
-        // the controller: RB + Select closes the full map again
+        // the controller: the full map's binding (RB + View) closes it again
         var pad = GamePad.Pressed();
         if (pad == GamePad.Shortcut.FullMap) { CloseScreen(); return; }
         PadInput();
@@ -125,10 +133,15 @@ internal sealed class MapScreen : MyGuiScreenBase
         if (input.IsNewKeyPressed(MyKeys.V)) o.Trail = !o.Trail;
         if (input.IsNewKeyPressed(MyKeys.K)) Toast(NextTheme());
         if (input.IsNewKeyPressed(MyKeys.Q)) Toast(SidePreview.NextPipCorner());
+        MouseInput(input, true);
+    }
 
+    /// <summary>The mouse on the map, unless on the buttons or the search. keys: Space may toggle a dragged point.</summary>
+    private void MouseInput(IMyInput input, bool keys)
+    {
         var m = MyGuiManager.GetScreenCoordinateFromNormalizedCoordinate(MyGuiManager.MouseCursorPosition);
         bool left = input.IsLeftMousePressed();
-        bool overPanel = !padMode && showStrip.Contains(m.X, m.Y);
+        bool overPanel = !padMode && (showStrip.Contains(m.X, m.Y) || searchBox.Contains(m.X, m.Y));
         if (input.IsNewLeftMousePressed()) panelGrab = overPanel;
         if (overPanel || panelGrab)
         {
@@ -137,7 +150,9 @@ internal sealed class MapScreen : MyGuiScreenBase
             mouse.Handle(scene, input, m.X, m.Y, false);
             return;
         }
-        mouse.Handle(scene, input, m.X, m.Y, !padMode);
+        var mi = SDX2_SystemMap.MouseInput.From(input);
+        if (!keys) mi.Toggle = false;
+        mouse.Handle(scene, mi, m.X, m.Y, !padMode);
     }
 
     private void ToggleFollow()
@@ -192,7 +207,6 @@ internal sealed class MapScreen : MyGuiScreenBase
                 if (Turning) heading.Turned(yaw);
             }
             if (p.Ly != 0) scene.Cam.Zoom(-p.Ly * PadZoomRate * dt);
-            if (GamePad.New(MyJoystickButtonsEnum.J10)) { follow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }
         }
         else
         {
@@ -205,13 +219,15 @@ internal sealed class MapScreen : MyGuiScreenBase
                 scene.Cam.Pan(-p.Lx * k, -p.Ly * k); // the view goes the way the stick is pushed
                 if (follow) { follow = false; Toast("Follow ship: off (moved the map)"); }
             }
-            if (p.RtNew) mouse.PadSelect(scene);
-            if (p.LtNew) mouse.PadWaypoint(scene, padX, padY);
-            if (GamePad.New(MyJoystickButtonsEnum.J10) || GamePad.New(MyJoystickButtonsEnum.J01)) mouse.PadFocus(scene);
-            if (GamePad.New(MyJoystickButtonsEnum.J03)) ToggleFollow();
-            if (GamePad.New(MyJoystickButtonsEnum.J04)) { follow = false; scene.FrameDefault(false); }
-            if (GamePad.New(MyJoystickButtonsEnum.J09)) ToggleTurn();
         }
+        // the buttons (rebindable on the Keys tab); LB and RB must be held as the binding has them
+        if (GamePad.Fired(Binds.PadSystem)) { follow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }
+        if (GamePad.Fired(Binds.PadDest)) mouse.PadSelect(scene);
+        if (GamePad.Fired(Binds.PadWaypoint)) mouse.PadWaypoint(scene, padX, padY);
+        if (GamePad.Fired(Binds.PadFocus)) mouse.PadFocus(scene);
+        if (GamePad.Fired(Binds.PadFollow)) ToggleFollow();
+        if (GamePad.Fired(Binds.PadFrame)) { follow = false; scene.FrameDefault(false); }
+        if (GamePad.Fired(Binds.PadTurn)) ToggleTurn();
         padX = Math.Max(0, Math.Min(full.Width - 1, padX)); padY = Math.Max(0, Math.Min(full.Height - 1, padY));
     }
 
@@ -253,6 +269,7 @@ internal sealed class MapScreen : MyGuiScreenBase
             ("FRAME", false, () => { follow = false; scene.FrameDefault(false); }),
             ("SYSTEM", false, () => { follow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }),
             ("THEME", false, () => Toast(NextTheme())),
+            ("SEARCH", searchOpen, () => { if (searchOpen) CloseSearch(); else OpenSearch(); }),
         };
         // in the title bar, between the title and the sector
         float h = box.H * 0.024f, px = h * 0.52f, gap = h * 0.12f, width = -gap;
@@ -288,13 +305,16 @@ internal sealed class MapScreen : MyGuiScreenBase
             // the controller's cursor points at the map instead of the mouse while the controller is in use
             float hx = padMode ? padX : m.X, hy = padMode ? padY : m.Y;
             bool overPanel = !padMode && panelGrab;
-            overPanel |= !padMode && showStrip.Contains(hx, hy);
+            overPanel |= !padMode && (showStrip.Contains(hx, hy) || searchBox.Contains(hx, hy));
+            // the Route Planner's panels over the map: what is under them isn't hovered (a drag already going on goes on)
+            overPanel |= !padMode && !mouse.Busy && PlannerLink.OverMapPanel(hx, hy);
             scene.MouseX = overPanel ? float.NaN : hx; scene.MouseY = overPanel ? float.NaN : hy;
             scene.Help = Help + RoutePicks.Help(padMode ? 1 : 0);
             var input = MyInput.Static;
             scene.Draw(canvas, box);
             GamePad.Take(); // no buttons for the D-pad here: a push now doesn't move a focus later
             ShowStrip(box, m.X, m.Y, input);
+            DrawSearch(box, m.X, m.Y, input);
             if (padMode) DrawPadCursor(Math.Max(14f, full.Height / 50f));
             if (toast != null && now < toastUntil)
             {

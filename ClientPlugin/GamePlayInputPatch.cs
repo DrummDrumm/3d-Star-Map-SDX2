@@ -16,7 +16,7 @@ internal static class GamePlayInputPatch
         try
         {
             if (!WorldGate.Active) return true;
-            // LB / RB + Select is ours: the game's Select (the control panel) stays shut
+            // the full map's chord (RB + View unless rebound) is ours: the game's action on its last button stays shut
             bool chord = GamePad.SelectShortcutHeld();
             if (!SidePreview.PadInput() && !chord) return true;
             Sandbox.Game.World.MySession.Static?.ControlledEntity?.MoveAndRotate(VRageMath.Vector3.Zero, VRageMath.Vector2.Zero, 0f);

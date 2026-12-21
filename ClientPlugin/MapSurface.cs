@@ -17,9 +17,9 @@ internal sealed class MapSurface
     private readonly PanelUi ui = new PanelUi();
     private readonly HeadingFollow heading = new HeadingFollow();
     private double lastTouch = -10, toastUntil;
-    private bool framed, layers, hidden, uiGrab;
+    private bool framed, layers, hidden, uiGrab, flightInfo;
     private string toast;
-    private Box bar;
+    private Box bar, infoBox;
     // the mouse
     private float mx = float.NaN, my = float.NaN, px, py;
     private bool mLeft, mRight;
@@ -221,7 +221,7 @@ internal sealed class MapSurface
 
         // a press on the buttons stays with them until let go
         bool down = m.Left || m.Right, pressed = m.NewLeft || m.NewRight, released = m.LeftReleased || m.RightReleased;
-        bool overUi = prompt != null || !float.IsNaN(x) && bar.W > 0 && bar.Contains(x, y);
+        bool overUi = prompt != null || !float.IsNaN(x) && (bar.W > 0 && bar.Contains(x, y) || infoBox.W > 0 && infoBox.Contains(x, y));
         if (pressed) uiGrab = overUi;
         bool toUi = uiGrab || overUi && !down && !released;
         if (live && (uiGrab || overUi)) mouse.Handle(scene, new MouseInput(), px, py, false);
@@ -240,6 +240,7 @@ internal sealed class MapSurface
         if (released) uiGrab = false;
         if (prompt != null) { bar = default; DrawPrompt(c, box); }
         if (prompt == null) bar = live ? Toolbar(box, now) : default;
+        infoBox = prompt == null && flightInfo && PlannerLink.FlightInfo is PlannerLink.Flight fi ? DrawFlight(c, box, fi) : default;
         if (toast != null && now < toastUntil)
         {
             float tpx = Math.Max(16f, box.H / 45f);
@@ -259,6 +260,33 @@ internal sealed class MapSurface
             if (MouseHelp) t += "\n" + "MOUSE|Drag orbit" + s + "Right-drag pan" + s + "Wheel zoom" + s + "Click focus";
             return t;
         }
+    }
+
+    /// <summary>The route being flown in figures, top left under the title; returns its box.</summary>
+    private Box DrawFlight(DrawList c, Box box, PlannerLink.Flight f)
+    {
+        var th = MapTheme.Current;
+        float px = Math.Max(15f, box.H / 48f), pad = px, labelW = 0, valueW = 0;
+        for (int i = 0; i < f.Labels.Length; i++)
+        {
+            labelW = Math.Max(labelW, c.TextWidth(f.Labels[i], px));
+            valueW = Math.Max(valueW, c.TextWidth(f.Values[i], px));
+        }
+        float w = Math.Max(pad * 3 + labelW + valueW, Math.Max(c.TextWidth(f.Status, px), c.TextWidth("ROUTE IN FLIGHT", px) * 1.3f) + pad * 2);
+        float room = Math.Max(px * 8, (bar.W > 0 ? bar.X : box.Right) - box.X - px * 2);
+        if (w > room) { float k = room / w; px *= k; pad *= k; labelW *= k; w = room; } // a narrow window: smaller, clear of the buttons
+        float lh = px * 1.45f, x = box.X + px * 0.9f, y = Math.Max(Scene.TitleBottom, box.Y) + px * 0.9f;
+        var b = new Box(x, y, w, PanelStyle.HeaderH(px) + pad * 0.5f + (f.Labels.Length + 1) * lh + pad * 0.5f);
+        PanelStyle.Frame(c, b, px / 12f, px, "ROUTE IN FLIGHT", null, th.ApPanel);
+        float ry = b.Y + PanelStyle.HeaderH(px) + pad * 0.5f;
+        c.Text(f.Status, x + pad, ry, px, th.Accent);
+        for (int i = 0; i < f.Labels.Length; i++)
+        {
+            ry += lh;
+            c.Text(f.Labels[i], x + pad, ry, px, th.ApDim);
+            c.Text(f.Values[i], x + pad * 2 + labelW, ry, px, f.Warn[i] ? th.Warn : th.ApText);
+        }
+        return b;
     }
 
     /// <summary>The buttons down the right side; returns their box.</summary>
@@ -294,6 +322,16 @@ internal sealed class MapSurface
             }));
             main.Add(("FRAME", false, () => { follow = false; scene.FrameDefault(false); }));
             main.Add(("WHOLE SYSTEM", false, () => { follow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }));
+            if (PlannerLink.FlightInfo != null)
+            {
+                main.Add(("FLIGHT INFO", flightInfo, () => flightInfo = !flightInfo));
+                if (PlannerLink.CanFlightInfoHud)
+                    main.Add(("HUD INFO", PlannerLink.FlightInfoOnHud, () =>
+                    {
+                        PlannerLink.FlightInfoOnHud = !PlannerLink.FlightInfoOnHud;
+                        Toast(PlannerLink.FlightInfoOnHud ? "Flight info on the HUD: on" : "Flight info on the HUD: off");
+                    }));
+            }
             main.Add(("LAYERS", layers, () => layers = !layers));
             if (Full != null && SetFull != null) { bool full = Full(); main.Add((full ? "WINDOW" : "FULL SCREEN", false, () => SetFull(!full))); }
             main.Add(("HIDE", false, () => { hidden = true; layers = false; }));

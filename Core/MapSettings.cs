@@ -11,6 +11,10 @@ public sealed class MapSettings
     /// <summary>Key bindings (<see cref="KeyCombo"/>; "None" unbinds). The map key cycles map window → full map → off.
     /// M alone is left to the game (its symmetry key).</summary>
     public string KeyMap = "Shift+M", KeyPin = "Alt+M", KeySettings = "Ctrl+Alt+OemQuestion", KeySecondScreen = "Ctrl+Alt+M";
+    /// <summary>Controller bindings (<see cref="PadCombo"/>; "None" unbinds): the full map; then, on the full map and on the
+    /// map window under the cursor, focus, follow ship, frame, turn with ship, whole system, destination and waypoint.</summary>
+    public string PadFullMap = "J06+J07", PadFocus = "J10,J01", PadFollow = "J03", PadFrame = "J04", PadTurn = "J09",
+        PadSystem = "J05+J06+J10", PadDest = "RT", PadWaypoint = "LT";
     /// <summary>Show the map, preview, pinned map and HUD lines only while you sit in a cockpit, seat or remote control.</summary>
     public bool OnlyInCockpit = false;
     /// <summary>Default zoom with no route: the grid size round your ship, km (one of <see cref="GridChoicesKm"/>).</summary>
@@ -137,6 +141,14 @@ public sealed class MapSettings
                     case "KeyPin": s.KeyPin = KeyCombo.Parse(v).ToString(); keys = true; break;
                     case "KeySettings": s.KeySettings = KeyCombo.Parse(v).ToString(); keys = true; break;
                     case "KeySecondScreen": s.KeySecondScreen = KeyCombo.Parse(v).ToString(); break;
+                    case "PadFullMap": s.PadFullMap = PadCombo.Parse(v).ToString(); break;
+                    case "PadFocus": s.PadFocus = PadCombo.Parse(v).ToString(); break;
+                    case "PadFollow": s.PadFollow = PadCombo.Parse(v).ToString(); break;
+                    case "PadFrame": s.PadFrame = PadCombo.Parse(v).ToString(); break;
+                    case "PadTurn": s.PadTurn = PadCombo.Parse(v).ToString(); break;
+                    case "PadSystem": s.PadSystem = PadCombo.Parse(v).ToString(); break;
+                    case "PadDest": s.PadDest = PadCombo.Parse(v).ToString(); break;
+                    case "PadWaypoint": s.PadWaypoint = PadCombo.Parse(v).ToString(); break;
                     case "SecondScreen": s.SecondScreen = B(v, false); break;
                     case "SecondScreenMonitor": s.SecondScreenMonitor = (int)Math.Max(0, Math.Min(16, D(v, 0))); break;
                     case "SecondScreenLast": s.SecondScreenLast = v.Trim(); break;
@@ -234,8 +246,11 @@ public sealed class MapSettings
     {
         var sb = new StringBuilder();
         sb.AppendLine("# SDX2 System Map settings. Keys are Ctrl/Shift/Alt plus a game key name (M, F8, OemQuestion...), or None.");
+        sb.AppendLine("# Pad* are controller buttons J01..J16, LT, RT joined by + (held, the last pressed), other ways after a comma, or None.");
         void L(string k, object v) => sb.Append(k).Append('=').AppendLine(Convert.ToString(v, CultureInfo.InvariantCulture));
         L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen);
+        L("PadFullMap", PadFullMap); L("PadFocus", PadFocus); L("PadFollow", PadFollow); L("PadFrame", PadFrame); L("PadTurn", PadTurn);
+        L("PadSystem", PadSystem); L("PadDest", PadDest); L("PadWaypoint", PadWaypoint);
         L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenLast", SecondScreenLast);
         L("SecondScreenMode", SecondScreenMode); L("SecondScreenWindow", SecondScreenWindow);
         L("OnlyInCockpit", OnlyInCockpit); L("AvoidPanels", AvoidPanels); L("FollowHeading", FollowHeading); L("ShipIconFromShip", ShipIconFromShip); L("ShipIconSide", ShipIconSide); L("PerShip", PerShip); L("Ultra", Ultra); L("DefaultGridKm", DefaultGridKm); L("ShowMapWithNav", ShowMapWithNav); L("PreviewLeft", PreviewLeft); L("PreviewSize", PreviewSize); L("Theme", Theme);

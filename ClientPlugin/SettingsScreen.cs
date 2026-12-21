@@ -35,6 +35,9 @@ internal sealed class SettingsScreen : MyGuiScreenBase
     private sealed class Bind { public string Name, Tip; public Func<string> Get; public Action<string> Set; }
     private List<Bind> bindList;
     private Bind capturing;
+    private List<Bind> padList;
+    private Bind padCapturing;
+    private readonly HashSet<string> padSeen = new HashSet<string>();
     private MyGuiControlButton captureButton;
     private string note;
     private static MyKeys[] allKeys;
@@ -161,6 +164,18 @@ internal sealed class SettingsScreen : MyGuiScreenBase
             secondBind,
         };
 
+        padList = new List<Bind>
+        {
+            new Bind { Name = "Full map", Tip = "Open or close the full-screen map.", Get = () => s.PadFullMap, Set = v => s.PadFullMap = v },
+            new Bind { Name = "Focus", Tip = "On the full map, or the map window under the cursor: the view goes to what the cursor is on.", Get = () => s.PadFocus, Set = v => s.PadFocus = v },
+            new Bind { Name = "Follow ship", Tip = "On the maps: follow your ship, or stop.", Get = () => s.PadFollow, Set = v => s.PadFollow = v },
+            new Bind { Name = "Frame", Tip = "On the maps: frame your ship and destination again.", Get = () => s.PadFrame, Set = v => s.PadFrame = v },
+            new Bind { Name = "Turn with ship", Tip = "On the maps: turn the view with the ship while following.", Get = () => s.PadTurn, Set = v => s.PadTurn = v },
+            new Bind { Name = "Whole system", Tip = "On the maps: show the whole system.", Get = () => s.PadSystem, Set = v => s.PadSystem = v },
+            new Bind { Name = "Destination", Tip = "With the Route Planner: what the cursor is on becomes the destination.", Get = () => s.PadDest, Set = v => s.PadDest = v },
+            new Bind { Name = "Waypoint", Tip = "With the Route Planner: add or remove a waypoint at the cursor.", Get = () => s.PadWaypoint, Set = v => s.PadWaypoint = v },
+        };
+
         float leftL = -W / 2 + 0.03f, leftC = -0.22f, rightL = 0.02f, rightC = 0.25f;
         switch (page)
         {
@@ -170,6 +185,11 @@ internal sealed class SettingsScreen : MyGuiScreenBase
                 Section("KEYS");
                 foreach (var b in bindList) KeyRow(b);
                 CursorKeyRow();
+                EndColumn();
+                Column(rightL, rightC, top);
+                Section("CONTROLLER");
+                foreach (var b in padList) PadRow(b);
+                Label("The sticks, RB + LB held (turn and zoom) and B (back) stay as they are.", "B also cancels a binding here.");
                 EndColumn();
                 break;
             case 3: DestPage(s, top, leftL, leftC, rightL, rightC); break;
@@ -689,6 +709,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         s.PipCorner = d.PipCorner; s.PipX = s.PipY = -1; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);
         s.DestView = d.DestView; s.DestViewCorner = d.DestViewCorner; s.DestViewSize = d.DestViewSize; s.DestViewRangeKm = d.DestViewRangeKm; s.DestViewReplacesMap = d.DestViewReplacesMap; s.FeedNoise = d.FeedNoise; s.Overlays.Clear();
         s.FixSpeedometer = d.FixSpeedometer;
+        s.PadFullMap = d.PadFullMap; s.PadFocus = d.PadFocus; s.PadFollow = d.PadFollow; s.PadFrame = d.PadFrame; s.PadTurn = d.PadTurn;
+        s.PadSystem = d.PadSystem; s.PadDest = d.PadDest; s.PadWaypoint = d.PadWaypoint;
         s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenLast = d.SecondScreenLast; SecondScreen.Set(d.SecondScreen);
         SidePreview.ApplySettings(Plugin.Settings);
         RecreateControls(false);
@@ -716,8 +738,77 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         y += RowH;
     }
 
+    private void PadRow(Bind b)
+    {
+        var combo = PadCombo.Parse(b.Get());
+        string tip = b.Tip + " Click, then press the buttons: hold LB / RB first for a chord, or press LB + RB alone and let go. B cancels, Delete unbinds.";
+        Label(b.Name, tip);
+        MyGuiControlButton btn = null;
+        btn = new MyGuiControlButton(new Vector2(controlX, y), text: new StringBuilder(padCapturing == b ? "Press buttons... (B cancels)" : combo.Display), toolTip: tip,
+            originAlign: MyGuiDrawAlignEnum.HORISONTAL_LEFT_AND_VERTICAL_CENTER, onButtonClick: x =>
+            {
+                if (capturing != null || padCapturing != null || cursorCapture) return;
+                padCapturing = b; padSeen.Clear(); padWait = true;
+                btn.Text = "Press buttons... (B cancels)";
+            })
+            { VisualStyle = MyGuiControlButtonStyleEnum.Rectangular, Size = new Vector2(SliderW + 0.06f, 0.038f) };
+        Controls.Add(btn);
+        y += RowH;
+    }
+
+    private bool padWait; // A (or the click) that started the capture is let go first
+
+    /// <summary>While a controller binding listens: a button pressed with the ones held is the binding; LB / RB alone count when let go.</summary>
+    private void PadCapture(IMyInput input)
+    {
+        if (input.IsNewKeyPressed(MyKeys.Escape) || GamePad.NewDown("J02")) { padCapturing = null; RecreateControls(false); return; }
+        if (input.IsNewKeyPressed(MyKeys.Back) || input.IsNewKeyPressed(MyKeys.Delete)) { PadApply(padCapturing, PadCombo.None); return; }
+        if (padWait) { foreach (var b in GamePad.AllButtons) if (GamePad.Down(b)) return; padWait = false; return; }
+        foreach (var b in GamePad.AllButtons)
+        {
+            if (b == "J02" || !GamePad.NewDown(b)) continue;
+            if (b == PadCombo.LB || b == PadCombo.RB) { padSeen.Add(b); continue; }
+            var held = new List<string>();
+            foreach (var h in GamePad.AllButtons) if (h != b && h != "J02" && GamePad.Down(h)) held.Add(h);
+            PadApply(padCapturing, PadCombo.Of(held, b));
+            return;
+        }
+        // LB and / or RB pressed and all let go with nothing else: that is the binding
+        if (padSeen.Count > 0 && !GamePad.Down(PadCombo.LB) && !GamePad.Down(PadCombo.RB))
+        {
+            var seen = new List<string>(padSeen);
+            string last = seen.Contains(PadCombo.RB) ? PadCombo.RB : PadCombo.LB;
+            seen.Remove(last);
+            PadApply(padCapturing, PadCombo.Of(seen, last));
+        }
+    }
+
+    /// <summary>Sets the controller binding; another of the map's actions on the same buttons is unbound, and the footer says so.</summary>
+    private void PadApply(Bind b, PadCombo combo)
+    {
+        padCapturing = null;
+        if (!combo.IsNone)
+            foreach (var other in padList)
+                if (other != b && PadCombo.Parse(other.Get()).Overlaps(combo))
+                {
+                    other.Set(PadCombo.None.ToString());
+                    note = combo.Display + " was on \"" + other.Name + "\": that one is unbound now.";
+                }
+        b.Set(combo.ToString());
+        Plugin.SaveSettings();
+        RecreateControls(false);
+    }
+
     public override void HandleInput(bool receivedFocusInThisUpdate)
     {
+        if (padCapturing != null)
+        {
+            var pi = MyInput.Static;
+            if (pi == null || receivedFocusInThisUpdate) return;
+            try { PadCapture(pi); }
+            catch (Exception e) { padCapturing = null; Plugin.LogThrottled("controller binding failed: " + e.Message); RecreateControls(false); }
+            return;
+        }
         if (cursorCapture)
         {
             try { if (SharedCursor.Capture(MyInput.Static)) { cursorCapture = false; RecreateControls(false); } }

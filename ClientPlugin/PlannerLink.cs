@@ -21,11 +21,14 @@ internal static class PlannerLink
     private static double nextSearch;
     private static MethodInfo set, stops, clear, removeDetour, restoreDetours, bend, straighten;
     private static MemberInfo ready;
+    private static Func<float, float, bool> overMapPanel;
+    private static MethodInfo flightInfo;
+    private static PropertyInfo flightInfoHud;
 
     /// <summary>The most stops (waypoints + destination) the planner takes.</summary>
     public static int MaxStops { get; private set; } = 9;
 
-    public static void Reset() { api = null; nextSearch = 0; activeAt = -1; active = false; }
+    public static void Reset() { api = null; nextSearch = 0; activeAt = -1; active = false; flight = null; flightAt = -1; }
 
     /// <summary>The planner is loaded and offers the calls the map needs.</summary>
     public static bool Loaded
@@ -48,6 +51,11 @@ internal static class PlannerLink
                     ready = (MemberInfo)t.GetProperty("Ready", Pub) ?? t.GetField("Ready", Pub);
                     removeDetour = Find(t, "RemoveDetour", 2); restoreDetours = Find(t, "RestoreDetours", 1);
                     bend = Find(t, "Bend", 3); straighten = Find(t, "Straighten", 2);
+                    var over = Find(t, "OverMapPanel", 2);
+                    overMapPanel = over == null ? null : Delegate.CreateDelegate(typeof(Func<float, float, bool>), over, false) as Func<float, float, bool>;
+                    flightInfo = Find(t, "FlightInfo", 4);
+                    var hud = t.GetProperty("FlightInfoOnHud", Pub);
+                    flightInfoHud = hud != null && hud.PropertyType == typeof(bool) && hud.CanRead && hud.CanWrite ? hud : null;
                     if (Value(t, "MaxStops") is int m && m > 0) MaxStops = m;
                     api = t;
                     Plugin.Log("Route Planner found: map picks go to it (API version " + v + ")");
@@ -99,6 +107,56 @@ internal static class PlannerLink
         {
             if (Plugin.Now - activeAt >= 0.5 || Plugin.Now < activeAt) { activeAt = Plugin.Now; active = Ready; }
             return active;
+        }
+    }
+
+    /// <summary>The point (screen pixels) is on a panel the planner draws over the full map: nothing under it is hovered.</summary>
+    public static bool OverMapPanel(float x, float y)
+    {
+        if (!Loaded || overMapPanel == null) return false;
+        try { return overMapPanel(x, y); }
+        catch (Exception e) { Failed("OverMapPanel", e); return false; }
+    }
+
+    /// <summary>The route being flown, in figures worked out by the planner: shown as given.</summary>
+    internal sealed class Flight { public string Status = ""; public string[] Labels, Values; public bool[] Warn; }
+    private static Flight flight;
+    private static double flightAt = -1;
+
+    /// <summary>The route's figures, read four times a second; null with no route, or with a planner that has none.</summary>
+    public static Flight FlightInfo
+    {
+        get
+        {
+            if (!Loaded || flightInfo == null) return null;
+            if (Plugin.Now - flightAt < 0.25 && Plugin.Now >= flightAt) return flight;
+            flightAt = Plugin.Now; flight = null;
+            try
+            {
+                var a = new object[4];
+                if (flightInfo.Invoke(null, a) is bool ok && ok && a[1] is string[] l && a[2] is string[] v && a[3] is bool[] w && v.Length == l.Length && w.Length == l.Length)
+                    flight = new Flight { Status = a[0] as string ?? "", Labels = l, Values = v, Warn = w };
+            }
+            catch (Exception e) { Failed("FlightInfo", e); }
+            return flight;
+        }
+    }
+
+    public static bool CanFlightInfoHud => Loaded && flightInfoHud != null;
+    /// <summary>The same figures on the HUD, drawn and remembered by the planner.</summary>
+    public static bool FlightInfoOnHud
+    {
+        get
+        {
+            if (!CanFlightInfoHud) return false;
+            try { return flightInfoHud.GetValue(null) is bool b && b; }
+            catch (Exception e) { Failed("FlightInfoOnHud", e); return false; }
+        }
+        set
+        {
+            if (!CanFlightInfoHud) return;
+            try { flightInfoHud.SetValue(null, value); }
+            catch (Exception e) { Failed("FlightInfoOnHud", e); }
         }
     }
 

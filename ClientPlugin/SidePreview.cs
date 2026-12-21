@@ -478,7 +478,8 @@ internal static class SidePreview
         if (!GamePad.ReadMap(out var p) || dt <= 0 || !Visible || !OverMap()) return false;
         var s = Plugin.Settings;
         bool used = false;
-        bool x = GamePad.New(MyJoystickButtonsEnum.J03), y = GamePad.New(MyJoystickButtonsEnum.J04), r3 = GamePad.New(MyJoystickButtonsEnum.J10);
+        bool x = GamePad.Fired(Binds.PadFollow), y = GamePad.Fired(Binds.PadFrame), r3 = GamePad.Fired(Binds.PadFocus), whole = GamePad.Fired(Binds.PadSystem);
+        if (whole) { s.PreviewFollow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }
         if (p.Bumpers)
         {
             if (p.Rx != 0 || p.Ry != 0)
@@ -489,7 +490,6 @@ internal static class SidePreview
                 used = true;
             }
             if (p.Ly != 0) { scene.Cam.Zoom(-p.Ly * PadZoomRate * dt); used = true; }
-            if (r3) { s.PreviewFollow = false; scene.Cam.FlyTo(V3.Zero, 6e7); }
         }
         else
         {
@@ -501,19 +501,19 @@ internal static class SidePreview
                 used = true;
             }
             Mouse(out float pmx, out float pmy);
-            if (p.RtNew) mouse.PadSelect(scene);
-            if (p.LtNew) mouse.PadWaypoint(scene, pmx, pmy);
+            if (GamePad.Fired(Binds.PadDest)) mouse.PadSelect(scene);
+            if (GamePad.Fired(Binds.PadWaypoint)) mouse.PadWaypoint(scene, pmx, pmy);
             if (r3) mouse.PadFocus(scene);
             if (x) { ToggleFollow(); Notify(!s.PreviewFollow ? "Follow ship: off" : Snap.HasShip ? "Follow ship: on" : "Follow ship: on (sit in a cockpit)"); }
             if (y) { s.PreviewFollow = false; scene.FrameDefault(false); }
-            if (GamePad.New(MyJoystickButtonsEnum.J09))
+            if (GamePad.Fired(Binds.PadTurn))
             {
                 s.FollowHeading = !s.FollowHeading; previewHeading.Offset = 0; Plugin.SaveSettings();
-                Notify(s.FollowHeading ? (s.PreviewFollow ? "Turn with ship: on (travel points up)" : "Turn with ship: on (when following: X)") : "Turn with ship: off");
+                Notify(s.FollowHeading ? (s.PreviewFollow ? "Turn with ship: on (travel points up)" : "Turn with ship: on (when following: " + Binds.PadFollow.Display + ")") : "Turn with ship: off");
                 used = true;
             }
         }
-        return used || x || y || r3;
+        return used || x || y || r3 || whole;
     }
 
     private static void HandleMouse()
@@ -546,12 +546,15 @@ internal static class SidePreview
         var o = Plugin.Settings.Options;
         string On(bool b) => b ? "on" : "off";
         // the controller was used last: its buttons instead
-        if (GamePad.Active) return "VIEW|Right stick cursor (LB clicks)" + s + "Left stick move map" + s + "RB+LB + right stick turn / tilt" + s + "RB+LB + left stick zoom" + s + "R3 focus" + s + "X follow ship" + s + "L3 turn with ship: " + On(Plugin.Settings.FollowHeading) + s + "Y frame" + s + "RB+LB + R3 whole system" + "\n"
+        if (GamePad.Active) return "VIEW|Right stick cursor (LB clicks)" + s + "Left stick move map" + s + "RB+LB + right stick turn / tilt" + s + "RB+LB + left stick zoom" + s + Pad(Binds.PadFocus, "focus") + Pad(Binds.PadFollow, "follow ship") + Pad(Binds.PadTurn, "turn with ship: " + On(Plugin.Settings.FollowHeading)) + Pad(Binds.PadFrame, "frame") + Pad(Binds.PadSystem, "whole system", false) + "\n"
             + keys;
         return "VIEW|Drag orbit" + s + "Right-drag pan" + s + "Wheel zoom" + s + "Click focus" + s + "Middle-click re-frame" + s + "S follow ship" + s + "U turn with ship: " + On(Plugin.Settings.FollowHeading) + s + "F frame" + s + "H whole system\n"
             + "SHOW|G grid: " + On(o.Grid) + s + "O orbits: " + On(o.Orbits) + s + "X sectors: " + On(o.Sectors) + s + "T stations: " + On(o.Stations) + s + "P GPS: " + On(o.Gps) + s + "L labels: " + On(o.Labels) + s + "V trail: " + On(o.Trail) + s + "J moons: " + On(o.Moons) + s + "K theme: " + MapTheme.Current.Name + s + "Keys work with the mouse over the map\n"
             + keys;
     }
+
+    /// <summary>"R3 focus  ·  " for the key help; nothing when unbound.</summary>
+    internal static string Pad(PadCombo c, string what, bool sep = true) => c.IsNone ? "" : c.Display + " " + what + (sep ? MapScene.Sep : "");
 
     /// <summary>The full map's keys, while the mouse is over the preview (not while Flip and Burn's search box takes typing).</summary>
     private static void MapKeys()
