@@ -44,16 +44,16 @@ internal static class GamePad
     public static Shortcut Pressed() => Fired(Binds.PadFullMap) ? Shortcut.FullMap : Shortcut.None;
 
     // ---- the buttons, by the names bindings use (J01..J16, LT, RT)
-    private static double trigAt = -1;
-    private static bool lt, rt, ltWasT, rtWasT;
+    private static readonly TriggerState trig = new TriggerState();
 
+    // Sampled once per game update (Plugin.Updates), so RT and LT read in the same update both see their own edge.
     private static void Triggers(IMyInput i)
     {
-        if (Plugin.Now == trigAt) return;
-        trigAt = Plugin.Now; ltWasT = lt; rtWasT = rt;
+        if (!trig.Stale(Plugin.Updates)) return;
         // XInput's own axes, or the shared Z axis of an older pad (left = +, right = -)
-        rt = Math.Max(Axis(i, MyJoystickAxesEnum.ZRight), Axis(i, MyJoystickAxesEnum.Zneg)) > 0.5f;
-        lt = Math.Max(Axis(i, MyJoystickAxesEnum.ZLeft), Axis(i, MyJoystickAxesEnum.Zpos)) > 0.5f;
+        bool rt = Math.Max(Axis(i, MyJoystickAxesEnum.ZRight), Axis(i, MyJoystickAxesEnum.Zneg)) > 0.5f;
+        bool lt = Math.Max(Axis(i, MyJoystickAxesEnum.ZLeft), Axis(i, MyJoystickAxesEnum.Zpos)) > 0.5f;
+        trig.Sample(Plugin.Updates, lt, rt);
     }
 
     /// <summary>The button is down now.</summary>
@@ -63,7 +63,7 @@ internal static class GamePad
         {
             var i = MyInput.Static;
             if (i == null || !i.IsJoystickConnected() || b == null) return false;
-            if (b == "LT" || b == "RT") { Triggers(i); return b == "LT" ? lt : rt; }
+            if (b == "LT" || b == "RT") { Triggers(i); return trig.Down(b); }
             return Enum.TryParse(b, out MyJoystickButtonsEnum e) && i.IsJoystickButtonPressed(e);
         }
         catch { return false; }
@@ -76,7 +76,7 @@ internal static class GamePad
         {
             var i = MyInput.Static;
             if (i == null || !i.IsJoystickConnected() || b == null) return false;
-            if (b == "LT" || b == "RT") { Triggers(i); return b == "LT" ? lt && !ltWasT : rt && !rtWasT; }
+            if (b == "LT" || b == "RT") { Triggers(i); return trig.NewDown(b); }
             return Enum.TryParse(b, out MyJoystickButtonsEnum e) && i.IsJoystickButtonNewPressed(e);
         }
         catch { return false; }

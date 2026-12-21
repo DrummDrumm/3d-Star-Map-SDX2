@@ -189,7 +189,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
                 Column(rightL, rightC, top);
                 Section("CONTROLLER");
                 foreach (var b in padList) PadRow(b);
-                Label("The sticks, RB + LB held (turn and zoom) and B (back) stay as they are.", "B also cancels a binding here.");
+                Label("The sticks, RB + LB held (turn and zoom) and B (back) stay as they are.", "B also cancels a binding here. A full-map binding of one button also does that button's game action.");
                 EndColumn();
                 break;
             case 3: DestPage(s, top, leftL, leftC, rightL, rightC); break;

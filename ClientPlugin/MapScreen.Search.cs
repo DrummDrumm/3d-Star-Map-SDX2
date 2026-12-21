@@ -59,7 +59,7 @@ internal sealed partial class MapScreen
     /// <summary>The view goes to the place (the search closes); dest: it becomes the route's destination instead.</summary>
     private void Go(MapSearch.Hit h, bool dest)
     {
-        if (dest && PlannerLink.Loaded) { Toast(RoutePicks.SetDestination(h.Name, h.Kind, h.Pos)); CloseSearch(); return; }
+        if (dest && PlannerLink.Active) { Toast(RoutePicks.SetDestination(h.Name, h.Kind, h.Pos)); CloseSearch(); return; }
         follow = false;
         scene.Cam.FlyTo(h.Pos, h.View);
         Toast(h.Name + " (" + h.Kind + ")");

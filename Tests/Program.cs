@@ -57,6 +57,12 @@ internal static class Program
         Directory.CreateDirectory(outDir);
         SystemData.SetKnownStations(TestStations()); // the plugin has none built in: these stand in for a player's GPS points
         {
+            var tg = new TriggerState();
+            tg.Sample(1, false, false); tg.Sample(2, true, true);
+            bool rtFired = tg.NewDown("RT"); tg.Sample(2, true, true); bool ltFired = tg.NewDown("LT");
+            Check(rtFired && ltFired, "pad triggers: RT and LT read in one update both see their press");
+            tg.Sample(3, true, true);
+            Check(!tg.NewDown("LT") && !tg.NewDown("RT") && tg.Down("LT"), "pad triggers: held triggers fire once");
             var pc = PadCombo.Parse("J06+J07");
             Check(pc.ToString() == "J06+J07" && pc.Display == "RB+View", "pad binding: RB + View reads and shows");
             var two = PadCombo.Parse("R3 or A");

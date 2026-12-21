@@ -21,6 +21,9 @@ public class Plugin : IPlugin
     public static Harmony Harmony => harmony;
 
     public static double Now => clock.Elapsed.TotalSeconds;
+
+    /// <summary>Counts game updates; input that must be sampled once per update caches on it.</summary>
+    public static long Updates;
     public static MapSettings Settings { get; private set; } = new MapSettings();
     private static string GlobalPath => Path.Combine(MyFileSystem.UserDataPath ?? "", "Storage", "SDX2_SystemMap.ini");
     /// <summary>Each ship keeps its own settings, in a file named after it; off: one set for all ships.</summary>
@@ -127,6 +130,7 @@ public class Plugin : IPlugin
 
     public void Update()
     {
+        Updates++;
         if (!latePatched) { latePatched = true; if (harmony != null) PatchLate(); }
         try
         {
