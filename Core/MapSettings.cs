@@ -111,12 +111,16 @@ public sealed class MapSettings
     public bool SecondScreen = false;
     /// <summary>Which monitor it goes on: 0 = the first that isn't the main one, else 1-based.</summary>
     public int SecondScreenMonitor = 0;
+    /// <summary>The monitor picked for the second screen (its Windows DeviceName); "" = Auto. Replaces SecondScreenMonitor's number.</summary>
+    public string SecondScreenDevice = "";
     /// <summary>The monitor it was last on (its Windows device name): it opens there again while that monitor is
     /// connected. Picking a screen in the settings clears it.</summary>
     public string SecondScreenLast = "";
     /// <summary>How the window last was ("full" = filling its monitor, "window", or empty = never opened) and
     /// where it last stood as a normal window ("x,y,w,h,max").</summary>
     public string SecondScreenMode = "", SecondScreenWindow = "";
+    /// <summary>Where the other Protogen plugins' windows stand beside the map on a shared second screen: left, right, top, bottom.</summary>
+    public string SecondScreenSide = "right";
     public double Yaw = 0.9, Pitch = 0.62;
     public MapOptions Options = new MapOptions();
 
@@ -150,9 +154,11 @@ public sealed class MapSettings
                     case "PadDest": s.PadDest = PadCombo.Parse(v).ToString(); break;
                     case "PadWaypoint": s.PadWaypoint = PadCombo.Parse(v).ToString(); break;
                     case "SecondScreen": s.SecondScreen = B(v, false); break;
+                    case "SecondScreenDevice": s.SecondScreenDevice = v.Trim(); break;
                     case "SecondScreenMonitor": s.SecondScreenMonitor = (int)Math.Max(0, Math.Min(16, D(v, 0))); break;
                     case "SecondScreenLast": s.SecondScreenLast = v.Trim(); break;
                     case "SecondScreenMode": s.SecondScreenMode = v.Trim(); break;
+                    case "SecondScreenSide": s.SecondScreenSide = SideOk(v.Trim()); break;
                     case "SecondScreenWindow": s.SecondScreenWindow = v.Trim(); break;
                     case "ShowMapWithNav": s.ShowMapWithNav = B(v, true); break;
                     case "OnlyInCockpit": s.OnlyInCockpit = B(v, false); break;
@@ -251,8 +257,8 @@ public sealed class MapSettings
         L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen);
         L("PadFullMap", PadFullMap); L("PadFocus", PadFocus); L("PadFollow", PadFollow); L("PadFrame", PadFrame); L("PadTurn", PadTurn);
         L("PadSystem", PadSystem); L("PadDest", PadDest); L("PadWaypoint", PadWaypoint);
-        L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenLast", SecondScreenLast);
-        L("SecondScreenMode", SecondScreenMode); L("SecondScreenWindow", SecondScreenWindow);
+        L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenDevice", SecondScreenDevice); L("SecondScreenLast", SecondScreenLast);
+        L("SecondScreenMode", SecondScreenMode); L("SecondScreenWindow", SecondScreenWindow); L("SecondScreenSide", SecondScreenSide);
         L("OnlyInCockpit", OnlyInCockpit); L("AvoidPanels", AvoidPanels); L("FollowHeading", FollowHeading); L("ShipIconFromShip", ShipIconFromShip); L("ShipIconSide", ShipIconSide); L("PerShip", PerShip); L("Ultra", Ultra); L("DefaultGridKm", DefaultGridKm); L("ShowMapWithNav", ShowMapWithNav); L("PreviewLeft", PreviewLeft); L("PreviewSize", PreviewSize); L("Theme", Theme);
         L("Pip", Pip); L("FixSpeedometer", FixSpeedometer); L("PipCorner", PipCorner); L("PipSize", PipSize); L("PipX", PipX); L("PipY", PipY); L("PreviewX", PreviewX); L("PreviewY", PreviewY); L("PipThirdPerson", PipThirdPerson); L("PipSpeedZoom", PipSpeedZoom); L("DestView", DestView); L("DestViewCorner", DestViewCorner); L("DestViewSize", DestViewSize); L("DestViewRangeKm", DestViewRangeKm); L("DestViewReplacesMap", DestViewReplacesMap); L("FeedNoise", FeedNoise);
         L("Yaw", Yaw); L("Pitch", Pitch);
@@ -278,4 +284,7 @@ public sealed class MapSettings
 
     private static bool B(string v, bool def) => bool.TryParse(v, out var b) ? b : def;
     private static double D(string v, double def) => double.TryParse(v, NumberStyles.Float, CultureInfo.InvariantCulture, out var d) ? d : def;
+
+    /// <summary>A side for the shared second screen: left, right, top or bottom (anything else: right).</summary>
+    public static string SideOk(string v) => v == "left" || v == "top" || v == "bottom" ? v : "right";
 }

@@ -19,7 +19,7 @@ namespace SDX2_SystemMap;
 /// closing it goes back to the list. Changes apply at once and are saved when it closes. Tabs split it into pages: the map (window, pinned map, second screen), keys, route
 /// and HUD, and the look (theme, its palette and colours, the nose marker). A key button waits for the next key with its Ctrl/Shift/Alt (Esc cancels, Backspace unbinds).
 /// </summary>
-internal sealed class SettingsScreen : MyGuiScreenBase
+internal sealed partial class SettingsScreen : MyGuiScreenBase
 {
     private const float RowH = 0.041f, W = 0.98f, H = 0.97f, SliderW = 0.15f;
     /// <summary>The window's own background stays this opaque at least, whatever the game's UI background setting: the
@@ -125,7 +125,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
 
     /// <summary>The page shown (kept while the game runs): 0 map, 1 keys, 2 look, 3 destination view, 4 help.</summary>
     private static int page;
-    private static readonly string[] Pages = { "Map", "Keys", "Look", "Destination view", "Help" };
+    private static readonly string[] Pages = { "Map", "Keys", "Look", "Destination view", "2nd Screen", "Help" };
     /// <summary>The colour being edited on the Look page (a <see cref="MapTheme.Slots"/> index).</summary>
     private static int colorSlot;
     private bool syncing;
@@ -133,7 +133,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
     public override void RecreateControls(bool constructor)
     {
         base.RecreateControls(constructor);
-        preview = null; iconPreview = null; layoutPreview = null;
+        preview = null; iconPreview = null; layoutPreview = null; secondPreview = null;
         capturing = null; captureButton = null;
         var s = Plugin.Settings;
         var caption = AddCaption("SDX2 System Map settings");
@@ -193,7 +193,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
                 EndColumn();
                 break;
             case 3: DestPage(s, top, leftL, leftC, rightL, rightC); break;
-            case 4: HelpPage(top); break;
+            case 4: SecondPage(s, top, leftL, leftC, rightL, rightC); break;
+            case 5: HelpPage(top); break;
             default: LookPage(s, top, leftL, leftC, rightL, rightC); break;
         }
 
@@ -306,12 +307,8 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         Check("Third person only", "The pinned map hides while you look out in first person and comes back in third person.", s.PipThirdPerson, v => s.PipThirdPerson = v);
         Check("Zoom by speed", "While the pinned map follows your ship it zooms out as you speed up and back in as you slow, to show about ten minutes of travel ahead. Off: it keeps the zoom you set.", s.PipSpeedZoom, v => s.PipSpeedZoom = v);
 
-
-        Section("SECOND SCREEN");
-        Check("Map on a second screen", "The full map in its own window on another monitor, with touch (drag, pinch, tap; hold to set the destination). It never takes focus from the game. Opens with each world.",
-            s.SecondScreen, v => SecondScreen.Set(v));
-        Combo("Screen", "Which monitor it fills (a normal window on the main one). Turn it off and on to move it. Auto: it opens on the monitor it was last on.", SecondScreen.ScreenNames(), s.SecondScreenMonitor,
-            i => { s.SecondScreenMonitor = i; s.SecondScreenLast = ""; });
+        Label("Second screen: on the 2nd Screen tab.", null);
+        y += RowH;
         EndColumn();
     }
 
@@ -681,6 +678,11 @@ internal sealed class SettingsScreen : MyGuiScreenBase
             try { DrawLayout(lv); }
             catch (Exception e) { layoutPreview = null; Plugin.LogThrottled("screen layout preview failed: " + e.Message); }
         }
+        if (secondPreview is Vector4 sv)
+        {
+            try { DrawSecond(sv); }
+            catch (Exception e) { secondPreview = null; Plugin.LogThrottled("second screen preview failed: " + e.Message); }
+        }
         if (iconPreview is Vector4 iv)
         {
             try
@@ -711,7 +713,7 @@ internal sealed class SettingsScreen : MyGuiScreenBase
         s.FixSpeedometer = d.FixSpeedometer;
         s.PadFullMap = d.PadFullMap; s.PadFocus = d.PadFocus; s.PadFollow = d.PadFollow; s.PadFrame = d.PadFrame; s.PadTurn = d.PadTurn;
         s.PadSystem = d.PadSystem; s.PadDest = d.PadDest; s.PadWaypoint = d.PadWaypoint;
-        s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenLast = d.SecondScreenLast; SecondScreen.Set(d.SecondScreen);
+        s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenDevice = d.SecondScreenDevice; s.SecondScreenLast = d.SecondScreenLast; s.SecondScreenSide = d.SecondScreenSide; SecondScreen.Set(d.SecondScreen);
         SidePreview.ApplySettings(Plugin.Settings);
         RecreateControls(false);
     }

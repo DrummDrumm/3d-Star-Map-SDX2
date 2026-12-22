@@ -175,6 +175,13 @@ internal sealed class MapWindow : Form
                 {
                     long lp = (long)m.LParam;
                     var at = PointToClient(new Point((short)(lp & 0xFFFF), (short)((lp >> 16) & 0xFFFF)));
+                    if (m.Msg == WM_POINTERDOWN) poked = true;
+                    if (OnBar(at.X, at.Y) && m.Msg != WM_POINTERUPDATE && m.Msg != WM_POINTERCAPTURECHANGED)
+                    {
+                        if (m.Msg == WM_POINTERDOWN) BarClicks.Enqueue(at);
+                        m.Result = IntPtr.Zero;
+                        return;
+                    }
                     var kind = m.Msg == WM_POINTERDOWN ? WinInput.K.TouchDown : m.Msg == WM_POINTERUPDATE ? WinInput.K.TouchMove
                         : m.Msg == WM_POINTERUP ? WinInput.K.TouchUp : WinInput.K.TouchLost;
                     Inputs.Enqueue(new WinInput { Kind = kind, Id = (int)id, X = at.X, Y = at.Y });
@@ -194,8 +201,21 @@ internal sealed class MapWindow : Form
 
     private void Button(WinInput.K kind, MouseEventArgs e)
     {
+        if (kind == WinInput.K.MouseDown) poked = true;
+        if (OnBar(e.X, e.Y)) { if (kind == WinInput.K.MouseDown && e.Button == MouseButtons.Left) BarClicks.Enqueue(e.Location); return; }
         int b = e.Button == MouseButtons.Left ? 0 : e.Button == MouseButtons.Right ? 1 : -1;
         if (b >= 0) Inputs.Enqueue(new WinInput { Kind = kind, Id = b, X = e.X, Y = e.Y });
+    }
+
+    /// <summary>Moves it, as a normal window, onto monitor area s (back off the game's monitor); from any thread.</summary>
+    public void MoveToScreen(Rectangle s)
+    {
+        try
+        {
+            if (!IsHandleCreated || gone) return;
+            BeginInvoke(new Action(() => { screen = s; normal = Rectangle.Empty; if (!ownFull) Fill(false); }));
+        }
+        catch { }
     }
 
     /// <summary>Fills its screen without a border (true) or stands as a normal window; from any thread.</summary>
@@ -226,9 +246,43 @@ internal sealed class MapWindow : Form
         catch { }
     }
 
+    // The shared second screen (SecondScreenHub): the place the leader gives it, and the row of plugin buttons at its top.
+    private Rectangle placedAt;
+    private volatile BarState bar;
+    private sealed class BarState { public Rectangle Box; public System.Collections.Generic.List<SecondScreenHub.Button> Buttons; }
+    /// <summary>Clicks and taps on the row of plugin buttons (window pixels), for the game thread.</summary>
+    public readonly ConcurrentQueue<Point> BarClicks = new ConcurrentQueue<Point>();
+    /// <summary>The bottom of the row of plugin buttons (window pixels), 0 without one.</summary>
+    public int BarBottom { get { var b = bar; return b == null ? 0 : b.Box.Bottom; } }
+
+    /// <summary>Stands at r (desktop pixels) while it fills a screen; Rectangle.Empty: back to its own place. Any thread.</summary>
+    public void PlaceAt(Rectangle r)
+    {
+        try
+        {
+            if (!IsHandleCreated || gone) return;
+            BeginInvoke(new Action(() => { if (placedAt == r) return; placedAt = r; if (ownFull) Fill(true); }));
+        }
+        catch { }
+    }
+
+    /// <summary>The row of plugin buttons (window pixels), or none (Rectangle.Empty). Any thread.</summary>
+    public void SetBar(Rectangle box, System.Collections.Generic.List<SecondScreenHub.Button> buttons)
+    {
+        bar = box.IsEmpty ? null : new BarState { Box = box, Buttons = buttons };
+    }
+
+    // A click or touch anywhere on the window since the game thread last looked: the player is here (not AFK).
+    private volatile bool poked;
+    /// <summary>Game thread: a click or touch came since the last call.</summary>
+    public bool TakePoke() { if (!poked) return false; poked = false; return true; }
+
+    private bool OnBar(int x, int y) { var b = bar; return b != null && b.Box.Contains(x, y); }
+
     /// <summary>The part of its monitor it fills: all of it, less the strip left free (never less than a quarter of it).</summary>
     private Rectangle Room()
     {
+        if (!placedAt.IsEmpty) return placedAt;
         var s = screen;
         switch (reserveSide)
         {
@@ -270,6 +324,21 @@ internal sealed class MapWindow : Form
         }
         try { canvas.Bind(g, ClientSize.Width, ClientSize.Height); shown.Replay(canvas); }
         catch (Exception ex) { Plugin.LogThrottled("second screen paint failed: " + ex.Message); }
+        try { int top = BarBottom; SecondScreenHub.DrawFrame(g, new Rectangle(0, top, ClientSize.Width, ClientSize.Height - top)); } catch { }
+        DrawBar(g);
+    }
+
+    private void DrawBar(Graphics g)
+    {
+        var b = bar;
+        if (b == null) return;
+        try
+        {
+            SecondScreenHub.DrawBarBack(g, b.Box);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            foreach (var k in b.Buttons) SecondScreenHub.DrawButton(g, k);
+        }
+        catch { }
     }
 
     protected override void OnFormClosed(FormClosedEventArgs e)

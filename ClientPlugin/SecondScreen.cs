@@ -30,33 +30,172 @@ internal static class SecondScreen
 
     public static bool IsOpen => win != null && !win.Gone;
 
+    // ---- the shared second screen with the other Protogen plugins (Damage Control, Docking Solutions)
+    private static bool hubHidden;
+    private static Rectangle hubPlace;
+    private static SecondScreenHub.Box hubBar;
+    internal const string HubName = "3D Star Map";
+    internal static readonly SecondScreenHub Hub = new SecondScreenHub(HubName, SecondScreenHub.MapOrder,
+        () => Plugin.Settings.SecondScreen && WorldGate.Active && Available, () => IsOpen, ShowFromHub, () => 0, PlaceFromHub, () => IsOpen && (win.Full || sharedFull), HubGet, HubSet);
+
+    /// <summary>The window was made to fill its place because the screen is shared (its own WINDOW mode comes back after).</summary>
+    private static bool sharedFull;
+
+    /// <summary>A monitor other than the game's (read every half second). Without one the second screen stays inactive: no
+    /// window, no leading; the setting is kept and it opens by itself once one is there.</summary>
+    public static bool Available { get; private set; } = SecondScreenHub.Available;
+
+    /// <summary>The setting is on but there is only one monitor.</summary>
+    public static bool Inactive => Plugin.Settings.SecondScreen && !Available;
+    public const string NeedsMonitor = "Needs a second monitor";
+
+    /// <summary>The Monitor setting (a DeviceName, "" for Auto): saved, and the window moves there now.</summary>
+    public static void SetMonitor(string device) => HubSet("Monitor", device ?? "");
+
+    /// <summary>A layout change from the settings: laid out again at once.</summary>
+    public static void Relayout() { nextLead = 0; }
+
+    /// <summary>Virtual Displays' second-screen tab reads the map's settings here ("Share": none, the map takes the rest).</summary>
+    private static object HubGet(string key)
+    {
+        var s = Plugin.Settings;
+        switch (key)
+        {
+            case "On": return s.SecondScreen;
+            case "Fill": return s.SecondScreenMode != "window"; // the saved setting (while shared every window fills)
+            case "Monitor": return s.SecondScreenDevice ?? "";
+            case "Device": return IsOpen && !string.IsNullOrEmpty(win.Display) ? win.Display : PickScreen()?.Device ?? "";
+            case "Side": return s.SecondScreenSide;
+        }
+        return null;
+    }
+
+    /// <summary>Virtual Displays' tab changes one (game thread): saved as the map's own settings page does, applied now.</summary>
+    private static void HubSet(string key, object value)
+    {
+        var s = Plugin.Settings;
+        switch (key)
+        {
+            case "On": if (value is bool on) Set(on); break;
+            case "Fill":
+                if (!(value is bool fill)) break;
+                s.SecondScreenMode = fill ? "full" : "window"; Plugin.SaveSettings();
+                if (!sharedFull) win?.SetFull(fill); nextLead = 0;
+                break;
+            case "Monitor":
+                {
+                    if (!(value is string d)) break;
+                    s.SecondScreenDevice = d; s.SecondScreenMonitor = 0; s.SecondScreenLast = ""; Plugin.SaveSettings();
+                    if (IsOpen) { Close(); Open(); } // opens on the monitor picked
+                    nextLead = 0;
+                    break;
+                }
+            case "Side":
+                if (!(value is string side)) break;
+                s.SecondScreenSide = MapSettings.SideOk(side); Plugin.SaveSettings(); nextLead = 0;
+                break;
+        }
+    }
+
+    /// <summary>Its button on the shared row: hides or shows the window, the setting stays on.</summary>
+    private static void ShowFromHub(bool on)
+    {
+        hubHidden = !on;
+        if (on) { closedHere = false; if (Available) Open(); } else Close();
+    }
+
+    private static void PlaceFromHub(string device, int x, int y, int w, int h)
+    {
+        hubPlace = new Rectangle(x, y, w, h);
+        win?.PlaceAt(hubPlace);
+    }
+
+    private static double nextLead;
+
+    /// <summary>Every frame: clicks on the shared row; every half second, as the leader, lays the shared screen out.</summary>
+    private static void HubUpdate(double now)
+    {
+        Hub.Tick();
+        if (IsOpen) while (win != null && win.BarClicks.TryDequeue(out var p)) Hub.Click(p.X, p.Y, hubBar);
+        if (now < nextLead) return;
+        nextLead = now + 0.5;
+        try
+        {
+            // keep to the last place given (one that came before the window's handle existed is applied now)
+            if (IsOpen && Hub.Placed && !hubPlace.IsEmpty) win.PlaceAt(hubPlace);
+            // no monitor but the game's: inactive (the window closes, the setting stays); nothing leads
+            Migrate();
+            Available = SecondScreenHub.Available;
+            // a normal window dragged onto the game's monitor goes back once the mouse button is up
+            if (IsOpen && !win.Full && win.Display == SecondScreenHub.GameDevice && Control.MouseButtons == MouseButtons.None && PickScreen() is SecondScreenHub.Mon back)
+                win.MoveToScreen(ToRect(back.Bounds));
+            if (!Available && IsOpen) Close();
+            if (!Available || !Plugin.Settings.SecondScreen || !Hub.Leads())
+            {
+                win?.SetBar(Rectangle.Empty, null);
+                Hub.EndLead(); // not leading: closes a bar window this plugin had open
+                return;
+            }
+            var s = PickScreen();
+            if (s == null) { win?.SetBar(Rectangle.Empty, null); Hub.EndLead(); return; }
+            var b = s.Bounds;
+            var ms = Hub.Lead(s.Device, b.X, b.Y, b.W, b.H, Plugin.Settings.SecondScreenSide, barInWindow: IsOpen);
+            // on a shared screen every shown window fills its place; alone it goes back to the mode it was saved in
+            bool shared = Hub.Shared;
+            if (IsOpen && shared && !win.Full) { win.SetFull(true); sharedFull = true; }
+            else if (IsOpen && !shared && sharedFull) { sharedFull = false; if (Plugin.Settings.SecondScreenMode == "window") win.SetFull(false); }
+            if (IsOpen && win.Full && Hub.BarInWindow && Hub.Placed && !hubPlace.IsEmpty)
+            {
+                var d = Hub.Bar; // desktop pixels: into the window's own
+                hubBar = new SecondScreenHub.Box(d.X - hubPlace.X, d.Y - hubPlace.Y, d.W, d.H);
+                win.SetBar(new Rectangle(hubBar.X, hubBar.Y, hubBar.W, hubBar.H), SecondScreenHub.Buttons(hubBar, ms));
+            }
+            else win?.SetBar(Rectangle.Empty, null);
+            if (!Hub.Placed) win?.PlaceAt(Rectangle.Empty);
+        }
+        catch (Exception e) { Plugin.LogThrottled("shared second screen failed: " + e.Message); }
+    }
+
+    private static Screen Find(string device)
+    {
+        if (string.IsNullOrEmpty(device)) return null;
+        foreach (var a in Screen.AllScreens) if (a.DeviceName == device) return a;
+        return null;
+    }
+
     /// <summary>The setting / key: open or close it (saved, so it comes back with the next world).</summary>
     public static void Set(bool on)
     {
         Plugin.Settings.SecondScreen = on;
         Plugin.SaveSettings();
-        if (on) { closedHere = false; Open(); }
+        hubHidden = false;
+        if (on) { closedHere = false; if (Available) Open(); }
         else Close();
     }
 
     public static void Toggle()
     {
-        Set(!IsOpen);
+        Set(Available ? !IsOpen : !Plugin.Settings.SecondScreen); // one monitor: the key switches the setting
+        if (Inactive) { SidePreview.Notify("Second screen: on. " + NeedsMonitor); return; }
         SidePreview.Notify(IsOpen ? "Second screen: on" + (win.Full ? "" : " (one monitor: windowed)") : Plugin.Settings.SecondScreen ? "Second screen: can't open a window" : "Second screen: off");
     }
 
-    /// <summary>The monitors, for the setting: "Auto" then each screen.</summary>
-    public static List<string> ScreenNames()
+    /// <summary>The saved monitor number (before DeviceNames were saved) turned into its DeviceName, once.</summary>
+    private static void Migrate()
     {
-        var l = new List<string> { "Auto (the last one it was on)" };
+        var s = Plugin.Settings;
+        if (s.SecondScreenMonitor < 1) return;
         try
         {
             var all = Screen.AllScreens;
-            for (int i = 0; i < all.Length; i++) l.Add("Screen " + (i + 1) + ": " + all[i].Bounds.Width + "x" + all[i].Bounds.Height + (all[i].Primary ? " (main)" : ""));
+            if (s.SecondScreenMonitor <= all.Length && string.IsNullOrEmpty(s.SecondScreenDevice)) s.SecondScreenDevice = all[s.SecondScreenMonitor - 1].DeviceName;
+            s.SecondScreenMonitor = 0;
+            Plugin.SaveSettings();
         }
         catch { }
-        return l;
     }
+
+    private static Rectangle ToRect(SecondScreenHub.Box b) => new Rectangle(b.X, b.Y, b.W, b.H);
 
     private static void Open()
     {
@@ -66,26 +205,26 @@ internal static class SecondScreen
         {
             // the monitor it was last on (moved there, or opened there), if it's still connected; else the one picked
             // in the settings; else the first that isn't the main one
-            var all = Screen.AllScreens;
-            int pick = Plugin.Settings.SecondScreenMonitor;
-            string was = Plugin.Settings.SecondScreenLast;
-            Screen s = null;
-            if (!string.IsNullOrEmpty(was)) foreach (var a in all) if (a.DeviceName == was) { s = a; break; }
-            s ??= pick >= 1 && pick <= all.Length ? all[pick - 1] : null;
-            if (s == null) foreach (var a in all) if (!a.Primary) { s = a; break; }
-            s ??= Screen.PrimaryScreen;
+            Migrate();
+            var s = PickScreen();
+            if (s == null) return; // no monitor but the game's
             // as it was last: filling the monitor or a normal window (the first time: a window on the main monitor, filling any other)
             string mode = Plugin.Settings.SecondScreenMode;
-            win = MapWindow.Start(s.Bounds, mode == "full" || (mode != "window" && !s.Primary), Plugin.Settings.SecondScreenWindow);
-            seen = s.DeviceName;
+            win = MapWindow.Start(ToRect(s.Bounds), mode != "window", Plugin.Settings.SecondScreenWindow);
+            seen = s.Device;
             if (win == null) { Plugin.Log("second screen: the window didn't start"); return; }
-            lastFrame = 0; surface.Reset();
+            lastFrame = 0; surface.Reset(); sharedFull = false;
+            Hub.Replaced(); nextLead = 0;
             measurer ??= GdiCanvas.Measurer();
             measure ??= measurer.TextWidth;
         }
         catch (Exception e) { Plugin.Log("second screen failed to open: " + e); win = null; }
         finally { opening = false; }
     }
+
+    /// <summary>The monitor for the window and the shared layout: the one picked in the settings, else the last it was on,
+    /// else the first that may be used; never the game's. Null when there is none.</summary>
+    private static SecondScreenHub.Mon PickScreen() => SecondScreenHub.Pick(Plugin.Settings.SecondScreenDevice, Plugin.Settings.SecondScreenLast);
 
     private static void Close()
     {
@@ -116,13 +255,14 @@ internal static class SecondScreen
             // (a note older than a few seconds: that window has gone)
             if (p != null && p.Length >= 4 && p[0] == d && int.TryParse(p[2], out int want) && long.TryParse(p[3], out long t)
                 && Math.Abs(ticks - t) < TimeSpan.TicksPerSecond * 4) { side = p[1]; px = want; }
+            if (Hub.Shared || Hub.Placed) { side = ""; px = 0; } // the shared screen lays it out instead
             win.Reserve(side, px);
         }
         catch { }
     }
 
     /// <summary>The world is closing: the window goes, the setting stays (it opens again with the next world).</summary>
-    public static void Reset() { Close(); closedHere = false; }
+    public static void Reset() { Close(); closedHere = false; hubHidden = false; sharedFull = false; try { Hub.EndEdit(); Hub.EndLead(); } catch { } }
 
     /// <summary>
     /// A yes/no question from a click on the second screen (engage with the drives off, low water,
@@ -146,22 +286,26 @@ internal static class SecondScreen
     public static void Update(double now)
     {
         if (!PlayGuard.Blocked && Binds.SecondScreen.Pressed()) Toggle();
+        // a click or touch on the window counts as being here: AFK ends, and the click is acted on (next frame at the latest)
+        if (win != null && win.TakePoke() && PlayGuard.ViewOnly) { PlayGuard.NoteInput(now); PlayGuard.Update(now); }
+        HubUpdate(now);
         if (win == null)
         {
-            if (Plugin.Settings.SecondScreen && !closedHere && WorldGate.Active) { Open(); if (win == null) closedHere = true; }
+            if (Plugin.Settings.SecondScreen && Available && !closedHere && !hubHidden && WorldGate.Active) { Open(); if (win == null) closedHere = true; }
             return;
         }
         if (win.Gone)
         {
-            // closed with its own close button (or Alt+F4): the setting goes off
+            // closed with its own close button (or Alt+F4): hidden, its button on the row brings it back; with one monitor
+            // there is no row, so there the setting goes off
             win = null; closedHere = true;
             try { AppDomain.CurrentDomain.SetData(MapNote, null); } catch { }
-            Plugin.Settings.SecondScreen = false; Plugin.SaveSettings();
+            hubHidden = true;
             return;
         }
         if (now - lastFrame < FrameTime) return;
         Remember();
-        RememberWindow();
+        if (!sharedFull) RememberWindow();
         Share(now);
         if (PlayGuard.ViewOnly && !win.Inputs.IsEmpty)
         {
@@ -172,7 +316,7 @@ internal static class SecondScreen
         if (list == null) return; // the window is still drawing the last one
         double dt = lastFrame == 0 ? 0 : Math.Min(0.2, now - lastFrame);
         lastFrame = now;
-        int w = win.ClientW, h = win.ClientH;
+        int w = win.ClientW, h = win.ClientH, top = Math.Min(h - 1, win.BarBottom);
         list.Clear(w, h); list.Measure = measure;
         try
         {
@@ -184,7 +328,7 @@ internal static class SecondScreen
             }
             else
             {
-                surface.Frame(list, new Box(0, 0, w, h), now, dt, !PlayGuard.ViewOnly, win.Inputs);
+                surface.Frame(list, new Box(0, top, w, h - top), now, dt, !PlayGuard.ViewOnly, win.Inputs);
             }
         }
         catch (Exception e) { Plugin.LogThrottled("second screen draw failed: " + e); }

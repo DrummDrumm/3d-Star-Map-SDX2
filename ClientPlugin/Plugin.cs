@@ -97,6 +97,7 @@ public class Plugin : IPlugin
         if (purged > 0) Log("settings: removed " + purged + " ship settings file(s) last used " + ShipFiles.UnusedDays + " days or more before the most recently used ship");
         Settings.ApplyLook();
         SidePreview.ApplySettings(Settings);
+        SecondScreen.Hub.Load();
         try
         {
             harmony = new Harmony(Id);
@@ -155,6 +156,7 @@ public class Plugin : IPlugin
     public void Dispose()
     {
         try { SecondScreen.Reset(); } catch { }
+        try { SecondScreen.Hub.Unload(); } catch { }
         try { DestinationView.Dispose(); } catch { }
         HudAreas.Unload();
         try { harmony?.UnpatchAll(Id); } catch { }

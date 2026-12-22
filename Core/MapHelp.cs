@@ -22,7 +22,7 @@ public static class MapHelp
             "K changes the theme, Q moves the pinned map to the next corner.\n" +
             "- Pinned map: a small map kept in a corner while you fly (Alt+M).\n" +
             "- Destination view: a camera picture of where you're going, once you're within range of it.\n" +
-            "- Second screen: the map on another monitor, with touch (Ctrl+Alt+M; set it up on the Map tab).\n" +
+            "- Second screen: the map on another monitor, with touch (Ctrl+Alt+M; set it up on the 2nd Screen tab, which also lays out a second screen shared with other Protogen plugins).\n" +
             "- Virtual Displays: the map is also an app (MAP) for that plugin's screens.\n" +
             "- Esc closes the map window or the full map without opening the pause menu."),
 

@@ -128,8 +128,14 @@ Protogen Systems plugins and can be changed on the Keys tab (*Mouse cursor*); it
 `%AppData%\SpaceEngineers\Storage\ProtogenCursor.cfg`.
 
 **Second screen.** The full map in its own window on another monitor, with touch: drag to turn, pinch to zoom, two
-fingers to move or twist, tap to focus. It never takes focus from the game (Ctrl+Alt+M; set it up on the Map tab). With a Route
+fingers to move or twist, tap to focus. It never takes focus from the game (Ctrl+Alt+M; set it up on the 2nd Screen tab). With a Route
 Planner that offers it and a route set, FLIGHT INFO shows the route's figures there and HUD INFO puts them on the HUD.
+
+**Shared second screen.** When other Protogen Systems plugins (Damage Control, Docking Solutions, Virtual Displays)
+also have a window on the second screen, they share it: a row of buttons across the top shows or hides each one, and
+**Edit layout** there (or on the 2nd Screen tab) lets you drag and size each window. The 2nd Screen tab shows the
+layout in small, where the windows can be moved and sized too; right-click one for its automatic place. The layout is
+kept in the game's user data folder (`Storage\Protogen\SecondScreenLayout.txt`).
 
 **Virtual Displays' screens.** With the **Protogen Systems - Virtual Displays** plugin loaded, its in-cockpit
 screens get one app, *MAP - System map*: the map round your ship, following it. It says *Not an SDX2 world* outside
