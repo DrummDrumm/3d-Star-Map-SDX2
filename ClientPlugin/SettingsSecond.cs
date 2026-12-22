@@ -24,7 +24,6 @@ internal sealed partial class SettingsScreen
     private readonly SecondScreenHub.Editor secondEditor = new SecondScreenHub.Editor();
     private RectangleF secondArea; // the area below the row of buttons in the picture, in screen pixels
     private string secondHover;
-    private static int pluginsPage; // of PLUGINS ON IT
     /// <summary>From the window's bottom edge up to the middle of the last row above its buttons.</summary>
     private const float ListClear = 0.125f;
     private int secondScreen; // which monitor in use the picture shows (0: the leader's)
@@ -55,37 +54,15 @@ internal sealed partial class SettingsScreen
                 else if (!hub.StartEdit()) note = SecondScreenHub.EditingAny ? "The layout is already being edited on the second screen." : "No second screen is on to edit.";
                 else note = "Editing the layout on the second screen: Done (top right) ends it.";
             }),
-            ("Reset layout", "Every window back to its automatic place: the map takes the rest of the monitor, the others share a column beside it.", () =>
+            ("Reset layout", "Every window back to its automatic place, sized to fit the monitor and what it shows.", () =>
             {
                 SecondScreenHub.ResetLayout();
                 SecondScreen.Relayout();
                 note = "Every window is back in its automatic place.";
             }));
-        Section("PLUGINS ON IT");
-        var all = hub.All();
-        if (all.Count == 0) { Label("No Protogen plugin with a second screen is loaded.", null); y += RowH; }
-        // down to the buttons along the bottom of the window, and no further: a list longer than that is cut into pages
-        int rows = Math.Max(2, (int)Math.Floor((H / 2 - ListClear - y) / RowH) + 1);
-        int per = all.Count <= rows ? Math.Max(1, all.Count) : rows - 1; // one row is kept for the page buttons
-        int pages = Math.Max(1, (all.Count + per - 1) / per);
-        int at = pluginsPage = Math.Max(0, Math.Min(pages - 1, pluginsPage));
-        foreach (var m in all.GetRange(at * per, Math.Min(per, all.Count - at * per)))
-        {
-            var mm = m;
-            bool on = mm.Read("On", mm.Wanted);
-            string state = !on ? "off" : !mm.Wanted ? "on" : mm.Shown ? "shown" : "hidden";
-            Label(Short(mm.Name, 18) + ": " + state, mm.Name + "'s second-screen window.");
-            ButtonPair(
-                (mm.Wanted ? (mm.Shown ? "Hide" : "Show") : null, "Shows or hides its window for now (not saved: the next world opens it again).", () => { try { mm.SetShown(!mm.Shown); } catch { } }),
-                (on ? "Turn off" : "Turn on", "Switches " + mm.Name + "'s second screen on or off (saved in its own settings).",
-                    () => { if (!mm.Write("On", !on)) note = "Switch " + mm.Name + " in its own settings (update it for this)."; }), controlX);
-        }
-        if (pages > 1)
-        {
-            Label("Page " + (at + 1) + " of " + pages, all.Count + " second-screen windows.");
-            ButtonPair((at > 0 ? "Previous" : null, "The windows before these.", () => pluginsPage = at - 1),
-                (at < pages - 1 ? "Next" : null, "More windows.", () => pluginsPage = at + 1), controlX);
-        }
+        Section("WINDOWS");
+        if (hub.All().Count == 0) { Label("No Protogen plugin with a second screen is loaded.", null); y += RowH; }
+        else y = SecondScreenKeys.Add(Controls, hub, labelX + 0.01f, y, controlX + SliderW + 0.06f - labelX - 0.016f, H / 2 - ListClear, said => { note = said; SecondScreen.Relayout(); RecreateControls(false); });
         EndColumn();
 
         // the left column's panel reaches past rightL here (its buttons span the whole row): start this one clear of it

@@ -603,10 +603,16 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
         if (fill && !dashed) previewCanvas.Rect(b.X, b.Y, b.W, b.H, col.WithAlpha(0.22f * k));
         LayoutFrame(b, col.WithAlpha(k), Math.Max(1f, px / 9f), dashed ? Math.Max(3f, px * 0.45f) : 0);
         if (string.IsNullOrEmpty(name)) return;
-        // the name starts in its box and is cut short at the picture's edge (not pushed over the boxes to its left);
-        // two names never share a place
-        float tx = Math.Max(screen.X + 2, Math.Min(b.X + 3, screen.Right - px * 4)), avail = screen.Right - 2 - tx;
+        // the name stays in its box: too long, it loses its plugin's name first, then its end (a box too narrow for any
+        // name lets it out a little); two names never share a place
+        float tx = Math.Max(screen.X + 2, Math.Min(b.X + 3, screen.Right - px * 4)), avail = Math.Min(screen.Right - 2 - tx, Math.Max(b.W - 5, px * 5));
         float tw = previewCanvas.TextWidth(name, px);
+        int colon = name.IndexOf(": ", StringComparison.Ordinal);
+        if (tw > avail && colon > 0 && colon + 2 < name.Length)
+        {
+            name = name.Substring(colon + 2);
+            tw = previewCanvas.TextWidth(name, px);
+        }
         while (tw > avail && name.Length > 3)
         {
             name = name.Substring(0, name.Length - 3).TrimEnd() + "..";
@@ -913,7 +919,7 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
         var sep = new MyGuiControlSeparatorList();
         sep.AddHorizontal(new Vector2(labelX, y + 0.018f), controlX + SliderW + 0.07f - labelX);
         Controls.Add(sep);
-        y += RowH * 0.8f;
+        y += RowH;   // clear of a button on the next row
     }
 
     private void Label(string text, string tip)
