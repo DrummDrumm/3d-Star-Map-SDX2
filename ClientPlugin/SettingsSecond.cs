@@ -24,6 +24,9 @@ internal sealed partial class SettingsScreen
     private readonly SecondScreenHub.Editor secondEditor = new SecondScreenHub.Editor();
     private RectangleF secondArea; // the area below the row of buttons in the picture, in screen pixels
     private string secondHover;
+    private static int pluginsPage; // of PLUGINS ON IT
+    /// <summary>From the window's bottom edge up to the middle of the last row above its buttons.</summary>
+    private const float ListClear = 0.125f;
     private int secondScreen; // which monitor in use the picture shows (0: the leader's)
 
     private static readonly string[] SideKeys = { "right", "left", "top", "bottom" };
@@ -61,7 +64,12 @@ internal sealed partial class SettingsScreen
         Section("PLUGINS ON IT");
         var all = hub.All();
         if (all.Count == 0) { Label("No Protogen plugin with a second screen is loaded.", null); y += RowH; }
-        foreach (var m in all)
+        // down to the buttons along the bottom of the window, and no further: a list longer than that is cut into pages
+        int rows = Math.Max(2, (int)Math.Floor((H / 2 - ListClear - y) / RowH) + 1);
+        int per = all.Count <= rows ? Math.Max(1, all.Count) : rows - 1; // one row is kept for the page buttons
+        int pages = Math.Max(1, (all.Count + per - 1) / per);
+        int at = pluginsPage = Math.Max(0, Math.Min(pages - 1, pluginsPage));
+        foreach (var m in all.GetRange(at * per, Math.Min(per, all.Count - at * per)))
         {
             var mm = m;
             bool on = mm.Read("On", mm.Wanted);
@@ -71,6 +79,12 @@ internal sealed partial class SettingsScreen
                 (mm.Wanted ? (mm.Shown ? "Hide" : "Show") : null, "Shows or hides its window for now (not saved: the next world opens it again).", () => { try { mm.SetShown(!mm.Shown); } catch { } }),
                 (on ? "Turn off" : "Turn on", "Switches " + mm.Name + "'s second screen on or off (saved in its own settings).",
                     () => { if (!mm.Write("On", !on)) note = "Switch " + mm.Name + " in its own settings (update it for this)."; }), controlX);
+        }
+        if (pages > 1)
+        {
+            Label("Page " + (at + 1) + " of " + pages, all.Count + " second-screen windows.");
+            ButtonPair((at > 0 ? "Previous" : null, "The windows before these.", () => pluginsPage = at - 1),
+                (at < pages - 1 ? "Next" : null, "More windows.", () => pluginsPage = at + 1), controlX);
         }
         EndColumn();
 
