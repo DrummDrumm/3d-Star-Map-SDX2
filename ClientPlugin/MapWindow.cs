@@ -102,6 +102,7 @@ internal sealed class MapWindow : Form
 
     private void Fill(bool full)
     {
+        bool was = ownFull;
         ownFull = full;
         // the border change resizes the window before it's placed: the monitor isn't re-read until it's in place
         filling = true;
@@ -119,6 +120,7 @@ internal sealed class MapWindow : Form
         }
         finally { filling = false; }
         Sizes(); Track();
+        if (was != full) SecondScreenHub.Relist(this);
     }
     private bool filling;
 
@@ -143,20 +145,17 @@ internal sealed class MapWindow : Form
 
     protected override bool ShowWithoutActivation => true;
 
-    private const int WS_EX_NOACTIVATE = 0x08000000, WS_EX_APPWINDOW = 0x00040000;
     protected override CreateParams CreateParams
     {
-        get { var p = base.CreateParams; p.ExStyle |= WS_EX_NOACTIVATE | WS_EX_APPWINDOW; return p; }
+        get { var p = base.CreateParams; p.ExStyle = SecondScreenHub.Listed(p.ExStyle, ownFull); return p; }
     }
 
     [DllImport("user32.dll")] private static extern bool GetPointerType(uint pointerId, out int pointerType);
-    [DllImport("user32.dll", CharSet = CharSet.Unicode)] private static extern bool SetProp(IntPtr hWnd, string lpString, IntPtr hData);
 
     protected override void OnHandleCreated(EventArgs e)
     {
         base.OnHandleCreated(e);
-        // no press-and-hold ring, flicks or tap feedback from the pen / touch service
-        try { SetProp(Handle, "MicrosoftTabletPenServiceProperty", (IntPtr)0x00010019); } catch { }
+        SecondScreenHub.TouchReady(this); // no press-and-hold ring, flicks or tap feedback from the pen / touch service
     }
 
     private const int WM_MOUSEACTIVATE = 0x0021, MA_NOACTIVATE = 3, WM_POINTERACTIVATE = 0x024B, PA_NOACTIVATE = 3;
