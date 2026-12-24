@@ -139,7 +139,7 @@ public class Plugin : IPlugin
             CheckShip();
             SettingsScreen.CheckHotkey();
             DestinationView.Tick();
-            if (!WorldGate.Update(Now)) return; // not an SDX2 world: stay off
+            if (!WorldGate.Update(Now)) { SecondScreen.Hub.Tick(); return; } // not an SDX2 world: stay off (but the settings' layout editor works there)
             PlayGuard.Update(Now);
             GamePad.Poll(Now);
             if (PlayGuard.ViewOnly) { SidePreview.ViewUpdate(Now); SecondScreen.Update(Now); return; } // AFK: everything stays on show and current, read-only
