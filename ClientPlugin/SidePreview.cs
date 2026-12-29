@@ -120,7 +120,7 @@ internal static class SidePreview
         if (OutOfCockpit) { if (MapScreen.IsOpen) MapScreen.Close(); mouse.Reset(scene); return; }
         HandleKeys();
         HoldCursor(now);
-        cursorFree = InGame && (navOpen || holding || RichHudCursor.Shown);
+        cursorFree = GameOrCursor() && (navOpen || holding || RichHudCursor.Shown);
         ClaimCursor(now);
         if (Visible && cursorFree) { HandleMouse(); MapKeys(); }
         else mouse.Reset(scene);
@@ -167,7 +167,7 @@ internal static class SidePreview
     private static bool cursorFree;
 
     /// <summary>The game screen has focus (no menu, terminal or pop-up over it).</summary>
-    private static bool InGame => GameOrCursor();
+    private static bool InGame => GameOrCursor() || MyScreenManager.GetScreenWithFocus()?.GetType().Name == "MyGuiScreenChat"; // chat typing keeps the map up
 
     private static bool GameOrCursor() => MyScreenManager.GetScreenWithFocus() is MyGuiScreenGamePlay || SharedCursor.IsUp;
 
