@@ -18,8 +18,9 @@ internal static class ZoneWatch
     private static bool found, failed;
     private static double nextSearch;
     private static FieldInfo zonesField, regionsField;
+    private static string lastSeen = "";
 
-    public static void Reset() { found = false; failed = false; nextSearch = 0; }
+    public static void Reset() { lastSeen = ""; found = false; failed = false; nextSearch = 0; }
 
     /// <summary>Fills <paramref name="zones"/>; returns the name of the secure region you are in, or "".</summary>
     public static string Read(double now, List<MapSnapshot.Zone> zones)
@@ -74,6 +75,13 @@ internal static class ZoneWatch
                         Here = secure && tid == hereId,
                     });
                 }
+            foreach (var h in FlipAndBurnLink.HostileZones())
+            {
+                string where = NearestWorld(h.Pos, h.Radius);
+                zones.Add(new MapSnapshot.Zone { Name = (h.Tag.Length > 0 ? h.Tag + " high security" : "High security") + (where != null ? " (" + where + ")" : ""), Pos = h.Pos, Outer = h.Radius, Hostile = true });
+            }
+            string seen = zones.Count + " zones, " + names.Count + " secure regions" + (here.Length > 0 ? ", in " + here : "");
+            if (seen != lastSeen) { lastSeen = seen; Plugin.Log("GameCore territory data: " + seen + (names.Count > 0 ? " (" + string.Join(", ", names.Values) + ")" : "")); }
             return here;
         }
         catch (Exception e)
@@ -83,6 +91,18 @@ internal static class ZoneWatch
             else Plugin.LogThrottled("zone read failed: " + (e.InnerException ?? e).Message);
             return "";
         }
+    }
+
+    /// <summary>The world a zone is around: the nearest one inside its sphere, or null.</summary>
+    private static string NearestWorld(V3 pos, double radius)
+    {
+        string best = null; double bd = radius;
+        foreach (var w in SystemData.Worlds)
+        {
+            double d = V3.Distance(w.Pos, pos);
+            if (d < bd) { bd = d; best = w.Name; }
+        }
+        return best;
     }
 
     private static object Get(object o, string name)

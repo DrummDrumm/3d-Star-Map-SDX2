@@ -3,7 +3,7 @@
 # 3D Star Map - SDX2
 
 A standalone Pulsar client plugin: an interactive 3D map of the Sigma Draconis Expanse 2 system. It shows the
-worlds, the asteroid fields, the sector borders, your ship, your saved GPS points and the destination picked in
+worlds, the asteroid fields, the sector borders, the nation high-security zones hostile to you (as Flip and Burn marks them), your ship, your saved GPS points and the destination picked in
 Flip and Burn's N list. It plans no routes and flies nothing. Written from scratch.
 
 **Bugs, questions and feature requests:** join the [Protogen Systems Discord](https://discord.gg/7385kKGj8T), or open an

@@ -33,7 +33,7 @@ internal static class FlipAndBurnLink
     // reflection (found once the mod's scripts are loaded)
     private static bool found;
     private static double nextSearch;
-    private static FieldInfo sessionHud, hudSelection, hudNavMenu;
+    private static FieldInfo sessionHud, hudSelection, hudNavMenu, sessionTerritories, clientHostile, zoneVolume, zoneFaction;
     private static PropertyInfo menuSearching;
     private static MethodInfo getAs;
     private static Type speedControllerType;
@@ -58,6 +58,7 @@ internal static class FlipAndBurnLink
         if (registered) try { utilities?.UnregisterMessageHandler(Channel, OnMessage); } catch { }
         utilities = null;
         registered = false; ApiReady = false; found = false; nextSearch = 0;
+        sessionTerritories = clientHostile = zoneVolume = zoneFaction = null; // mods are recompiled per world
         getVelocity = null; isNavMenuOpen = null; setNavMenuOpen = null;
     }
 
@@ -91,6 +92,8 @@ internal static class FlipAndBurnLink
                 sessionHud = session.GetField("Hud", Any);
                 if (hudSelection == null || sessionHud == null) continue;
                 hudNavMenu = hud.GetField("_navMenu", Any);
+                sessionTerritories = session.GetField("Territories", Any);
+                clientHostile = zoneVolume = zoneFaction = null;
                 menuSearching = asm.GetType("FlipAndBurn.NavigationMenu", false)?.GetProperty("Searching", Any);
                 speedControllerType = asm.GetType("FlipAndBurn.SpeedController", false);
                 try
@@ -109,6 +112,33 @@ internal static class FlipAndBurnLink
     }
 
     private static object Hud => found ? sessionHud.GetValue(null) : null;
+
+    /// <summary>
+    /// The zones Flip and Burn counts as hostile to you (Session.Territories.ClientHostile): faction tag, centre and
+    /// radius. Read only. Flip and Burn reorders its list while drawing, so the result is sorted by tag and position.
+    /// </summary>
+    public static List<(string Tag, V3 Pos, double Radius)> HostileZones()
+    {
+        var res = new List<(string Tag, V3 Pos, double Radius)>();
+        try
+        {
+            var all = found ? sessionTerritories?.GetValue(null) : null;
+            if (all == null) return res;
+            clientHostile ??= all.GetType().GetField("ClientHostile", Any);
+            if (!(clientHostile?.GetValue(all) is System.Collections.IEnumerable zones)) return res;
+            foreach (var z in new List<object>(System.Linq.Enumerable.Cast<object>(zones)))
+            {
+                if (z == null) continue;
+                zoneVolume ??= z.GetType().GetField("Volume", Any);
+                zoneFaction ??= z.GetType().GetField("Faction", Any);
+                if (!(zoneVolume?.GetValue(z) is BoundingSphereD v) || v.Radius <= 0) continue;
+                res.Add(((zoneFaction?.GetValue(z) as IMyFaction)?.Tag ?? "", new V3(v.Center.X, v.Center.Y, v.Center.Z), v.Radius));
+            }
+        }
+        catch (Exception e) { Plugin.LogThrottled("reading Flip and Burn's hostile zones failed: " + (e.InnerException ?? e).Message); }
+        res.Sort((a, b) => a.Tag != b.Tag ? string.CompareOrdinal(a.Tag, b.Tag) : a.Pos.X.CompareTo(b.Pos.X));
+        return res;
+    }
 
     private static Type selType;
     private static PropertyInfo selName, selPos;

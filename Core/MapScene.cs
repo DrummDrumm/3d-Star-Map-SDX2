@@ -466,13 +466,13 @@ public sealed partial class MapScene
             float r = (float)(z.Outer * ppm), ri = (float)(z.Inner * ppm);
             if (r < 4 || r > 6 * Math.Max(view.W, view.H)) continue;
             if (x + r < view.X || x - r > view.Right || y + r < view.Y || y - r > view.Bottom) continue;
-            var col = z.Secure ? WarnCol : new MapColor(200, 170, 90);
+            var col = z.Secure || z.Hostile ? WarnCol : new MapColor(200, 170, 90);
             float a = z.Here ? 1f : 0.7f;
             if (r < 3000) c.Disc(x, y, r, col.WithAlpha(0.04f * a));
             ScreenCircle(x, y, r, Math.Max(1f, 1.2f * u), col.WithAlpha(0.6f * a), r > 400 ? 96 : 48);
             if (ri > 3 && ri < r) ScreenCircle(x, y, ri, Math.Max(1f, 0.8f * u), col.WithAlpha(0.35f * a), ri > 400 ? 96 : 48);
-            AddPick(z.Name, z.Secure ? "Secure region" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
-            if (Opt.Labels && r > 20 * u) Label((z.Secure ? "SECURE: " : "") + z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
+            AddPick(z.Name, z.Hostile ? "High security (hostile to you)" : z.Secure ? "Secure region" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
+            if (Opt.Labels && r > 20 * u) Label((z.Hostile ? "" : z.Secure ? "SECURE: " : "") + z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
         }
     }
 
