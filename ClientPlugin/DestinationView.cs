@@ -441,7 +441,7 @@ internal static class DestinationView
         idleFrames = 0;
         try
         {
-            var size = renderTarget.Size;
+            var size = TrueSize(renderTarget);
             if (size.X < 64 || size.Y < 64) return;
             var format = renderTarget.Rtv.Description.Format;
             long now = Stopwatch.GetTimestamp();
@@ -451,10 +451,37 @@ internal static class DestinationView
             if (texture == null || !Volatile.Read(ref ready)) return;
             float sx = size.X / Math.Max(1f, r.Screen.X), sy = size.Y / Math.Max(1f, r.Screen.Y);
             var vp = new MyViewport(r.Rect.X * sx, r.Rect.Y * sy, r.Rect.Width * sx, r.Rect.Height * sy);
-            MyRender11.RC.PixelShader.SetSamplers(0, MySamplerStateManager.StandardSamplers);
-            MyCopyToRT.Run(renderTarget, texture, false, vp, true);
+            Stretch(renderTarget, texture, vp);
         }
         catch (Exception e) { Plugin.LogThrottled("destination view render failed: " + e.Message); }
+    }
+
+    /// <summary>
+    /// The real size of what's drawn on. The back buffer reports the scene's resolution instead of its own, which is smaller
+    /// while an upscaler (DLSS) or the game's dynamic resolution is on.
+    /// </summary>
+    private static Vector2I TrueSize(IRtvBindable target)
+    {
+        if (!(target.Resource is SharpDX.Direct3D11.Texture2D t)) return target.Size;
+        var d = t.Description;
+        return new Vector2I(d.Width, d.Height);
+    }
+
+    /// <summary>
+    /// The picture stretched into a part of the screen: what MyCopyToRT.Run does, drawn here because upscaler plugins (DLSS)
+    /// take every MyCopyToRT.Run onto the back buffer for the finished frame and stretch it over the whole screen.
+    /// </summary>
+    private static void Stretch(IRtvBindable target, ISrvBindable picture, MyViewport vp)
+    {
+        var rc = MyRender11.RC;
+        rc.SetBlendState(null);
+        rc.SetInputLayout(null);
+        rc.PixelShader.SetSamplers(0, MySamplerStateManager.StandardSamplers);
+        rc.PixelShader.Set(MyCopyToRT.m_stretchPs);
+        rc.SetRtv(target);
+        rc.SetDepthStencilState(MyDepthStencilStateManager.IgnoreDepthStencil);
+        rc.PixelShader.SetSrv(0, picture);
+        MyScreenPass.DrawFullscreenQuad(rc, vp);
     }
 
     private static (int W, int H) PictureSize(Request r, Vector2I screen)
