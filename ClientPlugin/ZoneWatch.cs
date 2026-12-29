@@ -65,22 +65,31 @@ internal static class ZoneWatch
                     if (z == null) continue;
                     string tid = Get(z, "TerritoryId") as string ?? "", zid = Get(z, "ZoneId") as string ?? "";
                     bool secure = names.TryGetValue(tid, out var rn);
+                    var pos = new V3((double)Get(z, "X"), (double)Get(z, "Y"), (double)Get(z, "Z"));
+                    double outer = (double)Get(z, "OuterRadius");
+                    // the server's zones are the nations' high-security space (the rest of a nation's sector is low security)
+                    string where = NearestWorld(pos, outer);
                     zones.Add(new MapSnapshot.Zone
                     {
-                        Name = secure ? rn : (string.IsNullOrEmpty(zid) ? tid : zid),
-                        Pos = new V3((double)Get(z, "X"), (double)Get(z, "Y"), (double)Get(z, "Z")),
+                        Name = secure && rn.IndexOf("High", StringComparison.OrdinalIgnoreCase) >= 0 ? rn : (where != null ? where + " high security" : secure ? rn : (string.IsNullOrEmpty(zid) ? tid : zid)),
+                        Pos = pos,
                         Inner = (double)Get(z, "InnerRadius"),
-                        Outer = (double)Get(z, "OuterRadius"),
-                        Secure = secure,
+                        Outer = outer,
+                        Secure = true,
                         Here = secure && tid == hereId,
                     });
                 }
+            int fromServer = zones.Count;
             foreach (var h in FlipAndBurnLink.HostileZones())
             {
+                bool dup = false; // the server already sent this zone: mark it hostile instead of drawing it twice
+                for (int i = 0; i < fromServer; i++)
+                    if (V3.Distance(zones[i].Pos, h.Pos) < 0.2 * Math.Max(h.Radius, zones[i].Outer)) { var s = zones[i]; s.Hostile = true; zones[i] = s; dup = true; }
+                if (dup) continue;
                 string where = NearestWorld(h.Pos, h.Radius);
                 zones.Add(new MapSnapshot.Zone { Name = (h.Tag.Length > 0 ? h.Tag + " high security" : "High security") + (where != null ? " (" + where + ")" : ""), Pos = h.Pos, Outer = h.Radius, Hostile = true });
             }
-            string seen = zones.Count + " zones, " + names.Count + " secure regions" + (here.Length > 0 ? ", in " + here : "");
+            string seen = zones.Count + " zones (" + string.Join(", ", zones.ConvertAll(q => q.Name + " " + Math.Round(q.Outer / 1000) + " km")) + "), " + names.Count + " secure regions" + (here.Length > 0 ? ", in " + here : "");
             if (seen != lastSeen) { lastSeen = seen; Plugin.Log("GameCore territory data: " + seen + (names.Count > 0 ? " (" + string.Join(", ", names.Values) + ")" : "")); }
             return here;
         }

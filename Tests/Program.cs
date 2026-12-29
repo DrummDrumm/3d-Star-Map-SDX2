@@ -285,7 +285,7 @@ internal static class Program
         using (var g = Graphics.FromImage(bmp))
         {
             scene.Draw(new GdiMapCanvas(g), new Box(0, 0, 1920, 1080));
-            Check(scene.Picks.Exists(q => q.Name == "UN High Security" && q.Kind == "Secure region") && scene.Picks.Exists(q => q.Name == "zone-7" && q.Kind == "Territory zone") && scene.Picks.Exists(q => q.Name == "MCRN high security (Mars)" && q.Kind == "High security (hostile to you)"),
+            Check(scene.Picks.Exists(q => q.Name == "UN High Security" && q.Kind == "High security") && scene.Picks.Exists(q => q.Name == "zone-7" && q.Kind == "Territory zone") && scene.Picks.Exists(q => q.Name == "MCRN high security (Mars)" && q.Kind == "High security (hostile to you)"),
                 "zones: secure regions, territory zones and hostile high security are drawn and pickable");
         }
     }

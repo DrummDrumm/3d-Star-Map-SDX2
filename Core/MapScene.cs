@@ -448,7 +448,9 @@ public sealed partial class MapScene
             if (r < 3000) c.Disc(x, y, r, col.WithAlpha(0.045f));
             ScreenCircle(x, y, r, Math.Max(1f, 1f * u), col.WithAlpha(0.5f), r > 400 ? 96 : 48);
             Ring3(s.Center, s.Radius, 64, Math.Max(1f, 0.7f * u), col.WithAlpha(0.16f));
-            if (Opt.Labels && r > 26 * u) Label(s.Dx + " " + s.Name.ToUpperInvariant(), x, y - r, 2, col.WithAlpha(0.85f), 8, 10 * u);
+            bool nation = false; // a sector holding a high-security zone: everything else in it is low security
+            foreach (var z in Snap.Zones) if (z.Secure || z.Hostile) if (V3.Distance(z.Pos, s.Center) < s.Radius) { nation = true; break; }
+            if (Opt.Labels && r > 26 * u) Label(s.Dx + " " + s.Name.ToUpperInvariant() + (nation ? " \u00b7 LOW SECURITY" : ""), x, y - r, 2, col.WithAlpha(0.85f), 8, 10 * u);
         }
     }
 
@@ -471,8 +473,8 @@ public sealed partial class MapScene
             if (r < 3000) c.Disc(x, y, r, col.WithAlpha(0.04f * a));
             ScreenCircle(x, y, r, Math.Max(1f, 1.2f * u), col.WithAlpha(0.6f * a), r > 400 ? 96 : 48);
             if (ri > 3 && ri < r) ScreenCircle(x, y, ri, Math.Max(1f, 0.8f * u), col.WithAlpha(0.35f * a), ri > 400 ? 96 : 48);
-            AddPick(z.Name, z.Hostile ? "High security (hostile to you)" : z.Secure ? "Secure region" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
-            if (Opt.Labels && r > 20 * u) Label((z.Hostile ? "" : z.Secure ? "SECURE: " : "") + z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
+            AddPick(z.Name, z.Hostile ? "High security (hostile to you)" : z.Secure ? "High security" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
+            if (Opt.Labels && r > 20 * u) Label(z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
         }
     }
 
