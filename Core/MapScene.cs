@@ -132,6 +132,7 @@ public sealed partial class MapScene
         if (Chart) ChartBack();
         if (Opt.Orbits) Orbits();
         if (Opt.Sectors) SectorSpheres();
+        if (Opt.Sectors) Zones();
         Worlds();
         AsteroidFields();
         if (Opt.Stations) Stations();
@@ -448,6 +449,30 @@ public sealed partial class MapScene
             ScreenCircle(x, y, r, Math.Max(1f, 1f * u), col.WithAlpha(0.5f), r > 400 ? 96 : 48);
             Ring3(s.Center, s.Radius, 64, Math.Max(1f, 0.7f * u), col.WithAlpha(0.16f));
             if (Opt.Labels && r > 26 * u) Label(s.Dx + " " + s.Name.ToUpperInvariant(), x, y - r, 2, col.WithAlpha(0.85f), 8, 10 * u);
+        }
+    }
+
+    /// <summary>
+    /// The server's territory zones: the outer sphere as a ring, the inner as a fainter one. A secure region's zone
+    /// (high security) in the warning colour, others in a sand colour; the one you are in is drawn brighter.
+    /// </summary>
+    private void Zones()
+    {
+        foreach (var z in Snap.Zones)
+        {
+            double depth = Cam.Depth(z.Pos);
+            if (depth < Cam.Near || !P(z.Pos, out var x, out var y)) continue;
+            double ppm = Cam.PixelsPerMetre(depth);
+            float r = (float)(z.Outer * ppm), ri = (float)(z.Inner * ppm);
+            if (r < 4 || r > 6 * Math.Max(view.W, view.H)) continue;
+            if (x + r < view.X || x - r > view.Right || y + r < view.Y || y - r > view.Bottom) continue;
+            var col = z.Secure ? WarnCol : new MapColor(200, 170, 90);
+            float a = z.Here ? 1f : 0.7f;
+            if (r < 3000) c.Disc(x, y, r, col.WithAlpha(0.04f * a));
+            ScreenCircle(x, y, r, Math.Max(1f, 1.2f * u), col.WithAlpha(0.6f * a), r > 400 ? 96 : 48);
+            if (ri > 3 && ri < r) ScreenCircle(x, y, ri, Math.Max(1f, 0.8f * u), col.WithAlpha(0.35f * a), ri > 400 ? 96 : 48);
+            AddPick(z.Name, z.Secure ? "Secure region" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
+            if (Opt.Labels && r > 20 * u) Label((z.Secure ? "SECURE: " : "") + z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
         }
     }
 

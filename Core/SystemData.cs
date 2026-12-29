@@ -222,7 +222,9 @@ public static class SystemData
         if (string.IsNullOrEmpty(gps)) return false;
         var parts = gps.Trim().Split('.');
         if (parts.Length != 3 || !parts[2].Trim().Equals("STN", StringComparison.OrdinalIgnoreCase) || parts[1].Trim().Length == 0) return false;
-        title = parts[1].Trim() + " Station";
+        var place = parts[1].Trim();
+        // "Ceres Station", "Lovell City", "Mariner Valley" already name a place: no second "Station"
+        title = System.Text.RegularExpressions.Regex.IsMatch(place, @"\b(Station|City|Valley|Base|Port|Habitat)$", System.Text.RegularExpressions.RegexOptions.IgnoreCase) ? place : place + " Station";
         return true;
     }
 

@@ -66,6 +66,11 @@ public sealed class MapSnapshot
     /// <summary>The server's points of interest that aren't discovered stations (from SDX2's GameCore mod, the ones in the N list).</summary>
     public readonly List<Poi> Pois = new List<Poi>();
     public struct Poi { public string Name; public V3 Pos; public bool Unknown; }
+    /// <summary>The server's territory zones (from SDX2's GameCore mod): spheres with an inner and an outer radius.</summary>
+    public readonly List<Zone> Zones = new List<Zone>();
+    /// <summary>The secure region you are in, as the server says (empty outside them).</summary>
+    public string SecureHere = "";
+    public struct Zone { public string Name; public V3 Pos; public double Inner, Outer; public bool Secure, Here; }
     public struct Marker
     {
         public string Name; public V3 Pos; public MapColor Color;

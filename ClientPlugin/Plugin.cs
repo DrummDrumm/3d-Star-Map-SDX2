@@ -239,7 +239,7 @@ public class SystemMapSession : MySessionComponentBase
         SystemData.SetKnownStations(null);
         WorldGate.Reset();
         Perf.Reset();
-        PoiWatch.Reset();
+        PoiWatch.Reset(); ZoneWatch.Reset();
         SidePreview.Reset();
         OwnShipIcon.Reset();
         DestinationView.Reset();

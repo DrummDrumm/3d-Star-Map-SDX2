@@ -115,6 +115,7 @@ internal static class Program
         MapTheme.Current = MapTheme.Classic;
         Themes();
         HoverOnTop();
+        ZonesDrawn();
         TurnWithShip();
         ShipLabelSteady();
         Touch();
@@ -266,6 +267,26 @@ internal static class Program
         Check(PanelUi.Next(grid, 1, PanelUi.PadDir.Down) == 2, "pad: down skips a disabled button and takes the nearest one below");
         Check(PanelUi.Next(grid, 0, PanelUi.PadDir.Up) == 0 && PanelUi.Next(grid, 0, PanelUi.PadDir.Left) == 0, "pad: nothing that way: the focus stays");
 
+    }
+
+    /// <summary>The server's zones draw as rings, a secure region's under its own name.</summary>
+    private static void ZonesDrawn()
+    {
+        var earth = SystemData.FindWorld("Earth");
+        var snap = new MapSnapshot();
+        snap.Zones.Add(new MapSnapshot.Zone { Name = "UN High Security", Pos = earth.Pos, Inner = 200e3, Outer = 400e3, Secure = true, Here = true });
+        snap.Zones.Add(new MapSnapshot.Zone { Name = "zone-7", Pos = earth.Pos + new V3(2e6, 0, 0), Inner = 0, Outer = 100e3 });
+        var scene = new MapScene { Snap = snap };
+        scene.Cam.Setup(0, 0, 1920, 1080);
+        scene.Cam.FlyTo(earth.Pos, 6e6); scene.Cam.Snap();
+        scene.Opt.Sectors = true;
+        using (var bmp = new Bitmap(1920, 1080))
+        using (var g = Graphics.FromImage(bmp))
+        {
+            scene.Draw(new GdiMapCanvas(g), new Box(0, 0, 1920, 1080));
+            Check(scene.Picks.Exists(q => q.Name == "UN High Security" && q.Kind == "Secure region") && scene.Picks.Exists(q => q.Name == "zone-7" && q.Kind == "Territory zone"),
+                "zones: a secure region and a territory zone are both drawn and pickable");
+        }
     }
 
     /// <summary>What is on top under the mouse is what gets picked.</summary>
@@ -585,6 +606,7 @@ internal static class Program
         Check(stops.Count == 2 && names[0] == "Waypoint 2" && names[1] == "Waypoint 1", "route stops: a waypoint made the destination is not flown twice");
         Check(RouteEdit.Remove(stops, names, 0) && stops.Count == 1 && !RouteEdit.Remove(stops, names, 4), "route stops: a waypoint removed");
         Check(RouteEdit.NextName(new List<string> { "Waypoint 1", "Waypoint 3" }) == "Waypoint 2", "route stops: the lowest free name");
+        Check(SystemData.IsStationGps("Belt.Tycho.STN", out var t1) && t1 == "Tycho Station" && SystemData.IsStationGps("Ceres.Ceres Station.STN", out var t2) && t2 == "Ceres Station" && SystemData.IsStationGps("Earth.Lovell City.STN", out var t3) && t3 == "Lovell City" && SystemData.IsStationGps("Mars.Mariner Valley.STN", out var t4) && t4 == "Mariner Valley" && SystemData.IsStationGps("Mars.Tharsis.STN", out var t5) && t5 == "Tharsis Station", "stations: names that already say what they are get no extra \"Station\"");
         Check(RouteEdit.IsFree("Waypoint 4") && !RouteEdit.IsFree("Waypoint Station") && !RouteEdit.IsFree("Belt.Tycho.STN") && !RouteEdit.IsFree(null), "route stops: only a point placed in space may be dragged");
         var full = new List<V3>(); var fullNames = new List<string>();
         for (int i = 0; i < 9; i++) { full.Add(ship + new V3((i + 1) * 1e5, 0, 0)); fullNames.Add("S" + i); }
