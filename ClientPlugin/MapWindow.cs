@@ -1,3 +1,4 @@
+#if !LINUX // Windows only (WinForms, GDI+, user32): see LinuxStubs.cs
 using System;
 using System.Collections.Concurrent;
 using System.Drawing;
@@ -378,3 +379,4 @@ internal sealed class MapWindow : Form
         return w != null && !w.gone ? w : null;
     }
 }
+#endif

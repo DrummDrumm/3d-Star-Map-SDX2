@@ -1,3 +1,4 @@
+#if !LINUX // Windows only (WinForms, GDI+, user32): see LinuxStubs.cs
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -206,3 +207,4 @@ internal sealed partial class SettingsScreen
         }
     }
 }
+#endif

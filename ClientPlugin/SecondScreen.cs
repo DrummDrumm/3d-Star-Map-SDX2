@@ -1,3 +1,4 @@
+#if !LINUX // Windows only (WinForms, GDI+, user32): see LinuxStubs.cs
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -364,3 +365,4 @@ internal static class SecondScreen
         c.Text(text, w / 2f, h / 2f - t / 2, t, MapColor.Rgb(0xB8C6D0), TextAnchor.Center);
     }
 }
+#endif

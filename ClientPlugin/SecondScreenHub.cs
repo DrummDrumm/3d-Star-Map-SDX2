@@ -1,3 +1,4 @@
+#if !LINUX // Windows only (WinForms, GDI+, user32): see LinuxStubs.cs
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -2547,3 +2548,4 @@ internal sealed class SecondScreenHub
     }
 #endif
 }
+#endif

@@ -48,9 +48,13 @@
     <Reference Include="System.Windows.Forms" />
     <Reference Include="System.Drawing" />
   </ItemGroup>
-  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0' And '$(LinuxCheck)' != 'true'">
     <FrameworkReference Include="Microsoft.WindowsDesktop.App.WindowsForms" />
   </ItemGroup>
+  <!-- dotnet build -p:LinuxCheck=true -f net10.0: compiles as Pulsar does on native Linux (LINUX defined, no WinForms) -->
+  <PropertyGroup Condition="'$(LinuxCheck)' == 'true'">
+    <DefineConstants>$(DefineConstants);LINUX</DefineConstants>
+  </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <!-- Space Engineers only runs on Windows -->
     <NoWarn>$(NoWarn);CA1416</NoWarn>
