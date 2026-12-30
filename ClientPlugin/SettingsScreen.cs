@@ -164,11 +164,13 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
 #if !LINUX
             secondBind,
 #endif
+            new Bind { Name = "Destination view", Tip = "Hide the destination view (and give the map window back), or show it again. Unbound at first.", Get = () => s.KeyDestView, Set = v => s.KeyDestView = v },
         };
 
         padList = new List<Bind>
         {
             new Bind { Name = "Full map", Tip = "Open or close the full-screen map.", Get = () => s.PadFullMap, Set = v => s.PadFullMap = v },
+            new Bind { Name = "Destination view", Tip = "Hide the destination view, or show it again. Unbound at first.", Get = () => s.PadDestView, Set = v => s.PadDestView = v },
             new Bind { Name = "Focus", Tip = "On the full map, or the map window under the cursor: the view goes to what the cursor is on.", Get = () => s.PadFocus, Set = v => s.PadFocus = v },
             new Bind { Name = "Follow ship", Tip = "On the maps: follow your ship, or stop.", Get = () => s.PadFollow, Set = v => s.PadFollow = v },
             new Bind { Name = "Frame", Tip = "On the maps: frame your ship and destination again.", Get = () => s.PadFrame, Set = v => s.PadFrame = v },
@@ -458,6 +460,8 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
             v => (Math.Round(v * 2) / 2).ToString("0.#", CultureInfo.InvariantCulture) + " km");
         Check("In the map's place", "The view takes the map window while it is up; the map returns after. Not while the N list is open.",
             s.DestViewReplacesMap, v => s.DestViewReplacesMap = v);
+        Check("Stay up after arriving", "When the route ends because you have arrived (within 25 km and slow), the view stays on that destination until you fly out of range, set another, open the map or press the Destination view key (on the Keys page).",
+            s.DestViewHold, v => s.DestViewHold = v);
         Combo("Corner", "Where it sits otherwise (the other side if the pinned map has that corner).", cornerNames, Math.Max(0, corners.IndexOf(s.DestViewCorner)), i => s.DestViewCorner = corners[i]);
         Slider("Size", s.DestViewSize, 0.5f, 2f, v => s.DestViewSize = v, v => v.ToString("0.00", CultureInfo.InvariantCulture) + "x");
 
@@ -717,11 +721,11 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
         s.PreviewSize = d.PreviewSize; s.DefaultGridKm = d.DefaultGridKm; MapScene.DefaultGridKm = d.DefaultGridKm; s.Theme = d.Theme; s.Palettes.Clear(); s.Colors.Clear(); s.ApplyLook();
         s.ShipIconFromShip = d.ShipIconFromShip; MapScene.ShipIconFromShip = d.ShipIconFromShip; s.ShipIconSide = d.ShipIconSide; OwnShipIcon.Refresh(); s.Ultra = d.Ultra; SidePreview.ApplyQuality(d.Ultra);
         s.PipCorner = d.PipCorner; s.PipX = s.PipY = -1; s.PipSize = d.PipSize; s.PipThirdPerson = d.PipThirdPerson; SidePreview.SetPip(d.Pip);
-        s.DestView = d.DestView; s.DestViewCorner = d.DestViewCorner; s.DestViewSize = d.DestViewSize; s.DestViewRangeKm = d.DestViewRangeKm; s.DestViewReplacesMap = d.DestViewReplacesMap; s.FeedNoise = d.FeedNoise; s.Overlays.Clear();
+        s.DestView = d.DestView; s.DestViewCorner = d.DestViewCorner; s.DestViewSize = d.DestViewSize; s.DestViewRangeKm = d.DestViewRangeKm; s.DestViewReplacesMap = d.DestViewReplacesMap; s.DestViewHold = d.DestViewHold; s.FeedNoise = d.FeedNoise; s.Overlays.Clear();
         s.FixSpeedometer = d.FixSpeedometer;
-        s.PadFullMap = d.PadFullMap; s.PadFocus = d.PadFocus; s.PadFollow = d.PadFollow; s.PadFrame = d.PadFrame; s.PadTurn = d.PadTurn;
+        s.PadFullMap = d.PadFullMap; s.PadDestView = d.PadDestView; s.PadFocus = d.PadFocus; s.PadFollow = d.PadFollow; s.PadFrame = d.PadFrame; s.PadTurn = d.PadTurn;
         s.PadSystem = d.PadSystem; s.PadDest = d.PadDest; s.PadWaypoint = d.PadWaypoint;
-        s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenDevice = d.SecondScreenDevice; s.SecondScreenLast = d.SecondScreenLast; s.SecondScreenSide = d.SecondScreenSide; SecondScreen.Set(d.SecondScreen);
+        s.KeyMap = d.KeyMap; s.KeyPin = d.KeyPin; s.KeySettings = d.KeySettings; s.KeySecondScreen = d.KeySecondScreen; s.KeyDestView = d.KeyDestView; s.SecondScreenMonitor = d.SecondScreenMonitor; s.SecondScreenDevice = d.SecondScreenDevice; s.SecondScreenLast = d.SecondScreenLast; s.SecondScreenSide = d.SecondScreenSide; SecondScreen.Set(d.SecondScreen);
         SidePreview.ApplySettings(Plugin.Settings);
         RecreateControls(false);
     }

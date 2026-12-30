@@ -10,11 +10,11 @@ public sealed class MapSettings
 {
     /// <summary>Key bindings (<see cref="KeyCombo"/>; "None" unbinds). The map key cycles map window → full map → off.
     /// M alone is left to the game (its symmetry key).</summary>
-    public string KeyMap = "Shift+M", KeyPin = "Alt+M", KeySettings = "Ctrl+Alt+OemQuestion", KeySecondScreen = "Ctrl+Alt+M";
+    public string KeyMap = "Shift+M", KeyPin = "Alt+M", KeySettings = "Ctrl+Alt+OemQuestion", KeySecondScreen = "Ctrl+Alt+M", KeyDestView = "None";
     /// <summary>Controller bindings (<see cref="PadCombo"/>; "None" unbinds): the full map; then, on the full map and on the
     /// map window under the cursor, focus, follow ship, frame, turn with ship, whole system, destination and waypoint.</summary>
     public string PadFullMap = "J06+J07", PadFocus = "J10,J01", PadFollow = "J03", PadFrame = "J04", PadTurn = "J09",
-        PadSystem = "J05+J06+J10", PadDest = "RT", PadWaypoint = "LT";
+        PadSystem = "J05+J06+J10", PadDest = "RT", PadWaypoint = "LT", PadDestView = "None";
     /// <summary>Show the map, preview, pinned map and HUD lines only while you sit in a cockpit, seat or remote control.</summary>
     public bool OnlyInCockpit = false;
     /// <summary>Default zoom with no route: the grid size round your ship, km (one of <see cref="GridChoicesKm"/>).</summary>
@@ -105,6 +105,8 @@ public sealed class MapSettings
     public double DestViewRangeKm = 10;
     /// <summary>The view takes the map preview's place while it's up (the preview comes back after).</summary>
     public bool DestViewReplacesMap = false;
+    /// <summary>After you arrive (the route ends near its end, slow), the view stays on that destination until you fly off.</summary>
+    public bool DestViewHold = true;
     /// <summary>The map's look: a theme's name (K in the full map).</summary>
     public string Theme = "Classic";
     /// <summary>The full map on a second screen (its own window), opened with each world.</summary>
@@ -145,6 +147,9 @@ public sealed class MapSettings
                     case "KeyPin": s.KeyPin = KeyCombo.Parse(v).ToString(); keys = true; break;
                     case "KeySettings": s.KeySettings = KeyCombo.Parse(v).ToString(); keys = true; break;
                     case "KeySecondScreen": s.KeySecondScreen = KeyCombo.Parse(v).ToString(); break;
+                    case "KeyDestView": s.KeyDestView = KeyCombo.Parse(v).ToString(); break;
+                    case "PadDestView": s.PadDestView = PadCombo.Parse(v).ToString(); break;
+                    case "DestViewHold": s.DestViewHold = B(v, true); break;
                     case "PadFullMap": s.PadFullMap = PadCombo.Parse(v).ToString(); break;
                     case "PadFocus": s.PadFocus = PadCombo.Parse(v).ToString(); break;
                     case "PadFollow": s.PadFollow = PadCombo.Parse(v).ToString(); break;
@@ -254,7 +259,7 @@ public sealed class MapSettings
         sb.AppendLine("# SDX2 System Map settings. Keys are Ctrl/Shift/Alt plus a game key name (M, F8, OemQuestion...), or None.");
         sb.AppendLine("# Pad* are controller buttons J01..J16, LT, RT joined by + (held, the last pressed), other ways after a comma, or None.");
         void L(string k, object v) => sb.Append(k).Append('=').AppendLine(Convert.ToString(v, CultureInfo.InvariantCulture));
-        L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen);
+        L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen); L("KeyDestView", KeyDestView); L("PadDestView", PadDestView); L("DestViewHold", DestViewHold);
         L("PadFullMap", PadFullMap); L("PadFocus", PadFocus); L("PadFollow", PadFollow); L("PadFrame", PadFrame); L("PadTurn", PadTurn);
         L("PadSystem", PadSystem); L("PadDest", PadDest); L("PadWaypoint", PadWaypoint);
         L("SecondScreen", SecondScreen); L("SecondScreenMonitor", SecondScreenMonitor); L("SecondScreenDevice", SecondScreenDevice); L("SecondScreenLast", SecondScreenLast);

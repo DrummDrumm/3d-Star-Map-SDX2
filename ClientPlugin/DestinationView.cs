@@ -142,10 +142,11 @@ internal static class DestinationView
         try
         {
             var s = Plugin.Settings;
+            if (MapScreen.IsOpen) SidePreview.DropHeld(); // the map key lets a held arrival view go
             bool has = SidePreview.Dest(out _, out V3 at);
             var controller = MySession.Static?.ControlledEntity as MyShipController;
             grid = controller?.CubeGrid;
-            if (!s.DestView || !has || grid == null || (PlayGuard.Blocked && !PlayGuard.ViewOnly) || !inGame || MapScreen.IsOpen
+            if (!s.DestView || !has || SidePreview.DestHidden || grid == null || (PlayGuard.Blocked && !PlayGuard.ViewOnly) || !inGame || MapScreen.IsOpen
                 || MyHud.CutsceneHud || !MyHud.IsVisible || OtherView(controller)) return false;
             dest = new Vector3D(at.X, at.Y, at.Z);
             var c = grid.PositionComp.WorldVolume.Center;

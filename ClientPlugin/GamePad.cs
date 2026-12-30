@@ -38,10 +38,10 @@ internal static class GamePad
     public static bool BDown => Active && Gui(MyControlsGUI.CANCEL, MyControlStateType.PRESSED);
 
     /// <summary>The controller's shortcut: the full map (RB + View unless rebound).</summary>
-    public enum Shortcut { None, FullMap }
+    public enum Shortcut { None, FullMap, DestView }
 
     /// <summary>The full map's binding fired this update. Read from the buttons themselves, whatever the game has bound to them.</summary>
-    public static Shortcut Pressed() => Fired(Binds.PadFullMap) ? Shortcut.FullMap : Shortcut.None;
+    public static Shortcut Pressed() => Fired(Binds.PadFullMap) ? Shortcut.FullMap : Fired(Binds.PadDestView) ? Shortcut.DestView : Shortcut.None;
 
     // ---- the buttons, by the names bindings use (J01..J16, LT, RT)
     private static readonly TriggerState trig = new TriggerState();

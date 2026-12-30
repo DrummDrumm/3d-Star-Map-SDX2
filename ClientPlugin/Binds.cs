@@ -18,6 +18,7 @@ internal static class Binds
 #else
     public static KeyCombo SecondScreen => Get(Plugin.Settings.KeySecondScreen);
 #endif
+    public static KeyCombo DestView => Get(Plugin.Settings.KeyDestView);
 
     // the controller's
     public static PadCombo PadFullMap => Pad(Plugin.Settings.PadFullMap);
@@ -28,6 +29,7 @@ internal static class Binds
     public static PadCombo PadSystem => Pad(Plugin.Settings.PadSystem);
     public static PadCombo PadDest => Pad(Plugin.Settings.PadDest);
     public static PadCombo PadWaypoint => Pad(Plugin.Settings.PadWaypoint);
+    public static PadCombo PadDestView => Pad(Plugin.Settings.PadDestView);
 
     private static readonly Dictionary<string, PadCombo> padCache = new Dictionary<string, PadCombo>();
     private static PadCombo Pad(string text)

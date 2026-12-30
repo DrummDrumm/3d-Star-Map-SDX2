@@ -36,14 +36,36 @@ internal static class SidePreview
     public static bool Dest(out string name, out V3 pos)
     {
         var r = Shown;
-        if (r != null && r.Line.Count > 1) { name = r.Title.Length > 0 ? r.Title : "Destination"; pos = r.Line[r.Line.Count - 1]; return true; }
-        name = Snap.FnbTargetName; pos = Snap.FnbTarget;
+        if (r != null && r.Line.Count > 1) { name = r.Title.Length > 0 ? r.Title : "Destination"; pos = r.Line[r.Line.Count - 1]; Remember(name, pos); return true; }
+        if (Snap.FnbTargetName != null) { name = Snap.FnbTargetName; pos = Snap.FnbTarget; Remember(name, pos); return true; }
+        // the route just ended: if the ship has arrived (near its end and slow), the view stays on that destination
+        if (lastName != null && heldName == null && Plugin.Settings.DestViewHold && Snap.HasShip && V3.Distance(Snap.ShipPos, lastPos) < ArriveRadius && Snap.ShipVel.Length < ArriveSpeed)
+            { heldName = lastName; heldPos = lastPos; }
+        lastName = null;
+        if (heldName != null && (!Snap.HasShip || V3.Distance(Snap.ShipPos, heldPos) > Math.Max(ArriveRadius, Plugin.Settings.DestViewRangeKm * 1000))) heldName = null;
+        name = heldName; pos = heldPos;
         return name != null;
+    }
+
+    /// <summary>The destination the view stays on after arriving; held until you fly out of range, set another, open the map or leave.</summary>
+    private static string lastName, heldName;
+    private static V3 lastPos, heldPos;
+    private const double ArriveRadius = 25e3, ArriveSpeed = 100;
+    private static void Remember(string name, V3 pos) { if (name != lastName && name != hiddenFor) DestHidden = false; lastName = name; lastPos = pos; heldName = null; }
+    public static void DropHeld() { heldName = null; lastName = null; }
+
+    /// <summary>The destination view put away with its key, until pressed again or another destination is set.</summary>
+    public static bool DestHidden { get; private set; }
+    private static string hiddenFor;
+    private static void ToggleDestView()
+    {
+        if (!DestHidden && Dest(out var name, out _)) { DestHidden = true; hiddenFor = name; DropHeld(); Notify("Destination view hidden.", true); }
+        else { DestHidden = false; hiddenFor = null; Notify("Destination view on.", true); }
     }
 
     public static void Reset()
     {
-        Visible = false; autoShown = false; Snap.FnbTargetName = null;
+        Visible = false; autoShown = false; Snap.FnbTargetName = null; DropHeld(); DestHidden = false; hiddenFor = null;
         ui.Focus = -1;
         RouteHook.Reset(); PlannerLink.Reset();
     }
@@ -184,8 +206,10 @@ internal static class SidePreview
         // each binding fires only with exactly its modifiers, so plain M stays the game's symmetry key
         if (Binds.Map.Pressed()) CycleView();
         else if (Binds.Pin.Pressed()) Notify(TogglePip(), true);
+        else if (Binds.DestView.Pressed()) ToggleDestView();
         else switch (GamePad.Pressed())
         {
+            case GamePad.Shortcut.DestView: ToggleDestView(); break;
             case GamePad.Shortcut.FullMap: autoShown = false; MapScreen.Open(); break;
         }
     }

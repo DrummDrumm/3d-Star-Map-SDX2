@@ -51,7 +51,7 @@ internal static class ModKeyGuard
         bool ctrl = input.IsAnyCtrlKeyPressed(), shift = input.IsAnyShiftKeyPressed(), alt = input.IsAnyAltKeyPressed();
         if (!ctrl && !shift && !alt) return false;
         return Is(Binds.Map, key, ctrl, shift, alt) || Is(Binds.Pin, key, ctrl, shift, alt)
-            || Is(Binds.Settings, key, ctrl, shift, alt) || Is(Binds.SecondScreen, key, ctrl, shift, alt);
+            || Is(Binds.Settings, key, ctrl, shift, alt) || Is(Binds.SecondScreen, key, ctrl, shift, alt) || Is(Binds.DestView, key, ctrl, shift, alt);
     }
 
     private static bool Is(KeyCombo k, MyKeys key, bool ctrl, bool shift, bool alt) =>
