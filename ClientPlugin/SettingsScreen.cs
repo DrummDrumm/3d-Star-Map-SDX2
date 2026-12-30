@@ -161,7 +161,9 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
             new Bind { Name = "Map", Tip = "Map window, then the full map, then off.", Get = () => s.KeyMap, Set = v => s.KeyMap = v },
             new Bind { Name = "Pin the map", Tip = "Pin the small map on screen, or unpin it.", Get = () => s.KeyPin, Set = v => s.KeyPin = v },
             new Bind { Name = "Plugin settings list", Tip = "Open Pulsar's list of plugin settings in game; pick the map there. Closing the map's settings goes back to the list.", Get = () => s.KeySettings, Set = v => s.KeySettings = v },
+#if !LINUX
             secondBind,
+#endif
         };
 
         padList = new List<Bind>

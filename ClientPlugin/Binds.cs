@@ -13,7 +13,11 @@ internal static class Binds
     public static KeyCombo Pin => Get(Plugin.Settings.KeyPin);
     public static KeyCombo Settings => Get(Plugin.Settings.KeySettings);
     /// <summary>The full map on a second screen, open / closed.</summary>
+#if LINUX
+    public static KeyCombo SecondScreen => KeyCombo.None; // no second screen on Linux: the key stays the game's
+#else
     public static KeyCombo SecondScreen => Get(Plugin.Settings.KeySecondScreen);
+#endif
 
     // the controller's
     public static PadCombo PadFullMap => Pad(Plugin.Settings.PadFullMap);
