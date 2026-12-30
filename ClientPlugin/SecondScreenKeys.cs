@@ -1,4 +1,3 @@
-#if !LINUX // Windows only (WinForms, GDI+, user32): see LinuxStubs.cs
 using System;
 using System.Text;
 using Sandbox.Graphics.GUI;
@@ -52,4 +51,3 @@ internal static class SecondScreenKeys
         return y + (all.Count + cols - 1) / cols * Row;
     }
 }
-#endif
