@@ -20,10 +20,10 @@ internal static class ZoneWatch
     private static FieldInfo zonesField, regionsField;
     private static string lastSeen = "";
 
-    public static void Reset() { lastSeen = ""; found = false; failed = false; nextSearch = 0; }
+    public static void Reset() { ZoneLearn.Reset(); lastSeen = ""; found = false; failed = false; nextSearch = 0; }
 
     /// <summary>Fills <paramref name="zones"/>; returns the name of the secure region you are in, or "".</summary>
-    public static string Read(double now, List<MapSnapshot.Zone> zones)
+    public static string Read(double now, List<MapSnapshot.Zone> zones, bool hasPos, V3 shipPos)
     {
         zones.Clear();
         try
@@ -89,6 +89,8 @@ internal static class ZoneWatch
                 string where = NearestWorld(h.Pos, h.Radius);
                 zones.Add(new MapSnapshot.Zone { Name = (h.Tag.Length > 0 ? h.Tag + " high security" : "High security") + (where != null ? " (" + where + ")" : ""), Pos = h.Pos, Outer = h.Radius, Hostile = true });
             }
+            ZoneLearn.Track(here, hasPos, shipPos);
+            ZoneLearn.AddTo(zones, here);
             string seen = zones.Count + " zones (" + string.Join(", ", zones.ConvertAll(q => q.Name + " " + Math.Round(q.Outer / 1000) + " km")) + "), " + names.Count + " secure regions" + (here.Length > 0 ? ", in " + here : "");
             if (seen != lastSeen) { lastSeen = seen; Plugin.Log("GameCore territory data: " + seen + (names.Count > 0 ? " (" + string.Join(", ", names.Values) + ")" : "")); }
             return here;

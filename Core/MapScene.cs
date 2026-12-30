@@ -468,6 +468,7 @@ public sealed partial class MapScene
             float r = (float)(z.Outer * ppm), ri = (float)(z.Inner * ppm);
             if (r < 4 || r > 6 * Math.Max(view.W, view.H)) continue;
             if (x + r < view.X || x - r > view.Right || y + r < view.Y || y - r > view.Bottom) continue;
+            if (z.Learned > 0) { LearnedZone(z, x, y, r); continue; }
             var col = z.Secure || z.Hostile ? WarnCol : new MapColor(200, 170, 90);
             float a = z.Here ? 1f : 0.7f;
             if (r < 3000) c.Disc(x, y, r, col.WithAlpha(0.04f * a));
@@ -476,6 +477,20 @@ public sealed partial class MapScene
             AddPick(z.Name, z.Hostile ? "High security (hostile to you)" : z.Secure ? "High security" : "Territory zone", "", z.Pos, x, y, Math.Min(r, 8 * u));
             if (Opt.Labels && r > 20 * u) Label(z.Name.ToUpperInvariant(), x, y + r, 2, col.WithAlpha(0.85f), 8, 10 * u);
         }
+    }
+
+    /// <summary>A secure region learnt by flying across its border: a dashed sand ring, as its size is measured, not sent.</summary>
+    private void LearnedZone(MapSnapshot.Zone z, float x, float y, float r)
+    {
+        var col = new MapColor(200, 170, 90).WithAlpha(z.Here ? 0.9f : 0.6f);
+        int n = r > 400 ? 96 : 48;
+        for (int i = 0; i < n; i += 2)
+        {
+            double a0 = i * 2 * Math.PI / n, a1 = (i + 1) * 2 * Math.PI / n;
+            ScreenLine(x + r * (float)Math.Cos(a0), y + r * (float)Math.Sin(a0), x + r * (float)Math.Cos(a1), y + r * (float)Math.Sin(a1), Math.Max(1f, 1.1f * u), col);
+        }
+        AddPick(z.Name, "Low security (learnt from " + z.Learned + (z.Learned == 1 ? " crossing)" : " crossings)"), "", z.Pos, x, y, Math.Min(r, 8 * u));
+        if (Opt.Labels && r > 20 * u) Label(z.Name.ToUpperInvariant(), x, y + r, 2, col, 8, 10 * u);
     }
 
     private void Worlds()

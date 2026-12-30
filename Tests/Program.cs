@@ -274,6 +274,7 @@ internal static class Program
     {
         var earth = SystemData.FindWorld("Earth");
         var snap = new MapSnapshot();
+        snap.Zones.Add(new MapSnapshot.Zone { Name = "Tycho Manufacturing Space", Pos = earth.Pos, Outer = 600e3, Learned = 2 });
         snap.Zones.Add(new MapSnapshot.Zone { Name = "UN High Security", Pos = earth.Pos, Inner = 200e3, Outer = 400e3, Secure = true, Here = true });
         snap.Zones.Add(new MapSnapshot.Zone { Name = "MCRN high security (Mars)", Pos = earth.Pos + new V3(-2e6, 0, 0), Outer = 300e3, Hostile = true });
         snap.Zones.Add(new MapSnapshot.Zone { Name = "zone-7", Pos = earth.Pos + new V3(2e6, 0, 0), Inner = 0, Outer = 100e3 });
@@ -285,7 +286,7 @@ internal static class Program
         using (var g = Graphics.FromImage(bmp))
         {
             scene.Draw(new GdiMapCanvas(g), new Box(0, 0, 1920, 1080));
-            Check(scene.Picks.Exists(q => q.Name == "UN High Security" && q.Kind == "High security") && scene.Picks.Exists(q => q.Name == "zone-7" && q.Kind == "Territory zone") && scene.Picks.Exists(q => q.Name == "MCRN high security (Mars)" && q.Kind == "High security (hostile to you)"),
+            Check(scene.Picks.Exists(q => q.Name == "UN High Security" && q.Kind == "High security") && scene.Picks.Exists(q => q.Name == "zone-7" && q.Kind == "Territory zone") && scene.Picks.Exists(q => q.Name == "MCRN high security (Mars)" && q.Kind == "High security (hostile to you)") && scene.Picks.Exists(q => q.Name == "Tycho Manufacturing Space" && q.Kind == "Low security (learnt from 2 crossings)"),
                 "zones: secure regions, territory zones and hostile high security are drawn and pickable");
         }
     }

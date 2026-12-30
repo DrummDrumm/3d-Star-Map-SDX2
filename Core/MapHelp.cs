@@ -28,7 +28,7 @@ public static class MapHelp
 
         ("WHAT THE MAP SHOWS",
             "- The Sun, planets, moons, the Belt, the Trojans and Greeks, and the Nexus sector borders.\n" +
-            "- Nation high-security zones (from the server, and from Flip and Burn for the ones hostile to you), shown with the sector borders; the rest of a nation's sector is marked low security.\n" +
+            "- Nation high-security zones (from the server, and from Flip and Burn for the ones hostile to you), shown with the sector borders; the rest of a nation's sector is marked low security. Corporate space round a station (Tycho's, say) is learnt as you fly across its border, and drawn dashed.\n" +
             "- Your ship, where it points and where it is going.\n" +
             "- The ship's trail: a line through where it has been since you took the seat, fainter the older it is, with a small ring at its start. " +
             "Ahead of the ship a dashed line shows where its present speed and heading take it, with a dot at 1 m, 5 m, 15 m and so on. " +

@@ -70,7 +70,7 @@ public sealed class MapSnapshot
     public readonly List<Zone> Zones = new List<Zone>();
     /// <summary>The secure region you are in, as the server says (empty outside them).</summary>
     public string SecureHere = "";
-    public struct Zone { public string Name; public V3 Pos; public double Inner, Outer; public bool Secure, Here, Hostile; }
+    public struct Zone { public string Name; public V3 Pos; public double Inner, Outer; public bool Secure, Here, Hostile; public int Learned; }
     public struct Marker
     {
         public string Name; public V3 Pos; public MapColor Color;

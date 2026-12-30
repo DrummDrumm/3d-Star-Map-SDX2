@@ -62,7 +62,7 @@ internal static class GameState
             var known = new List<KeyValuePair<string, V3>>();
             foreach (var g in gps) if (SystemData.IsStationGps(g.Name)) known.Add(new KeyValuePair<string, V3>(g.Name, V(g.Coords)));
             SystemData.SetKnownStations(known, PoiWatch.Stations(now, s.Pois));
-            s.SecureHere = ZoneWatch.Read(now, s.Zones);
+            s.SecureHere = ZoneWatch.Read(now, s.Zones, s.HasShip, s.ShipPos);
             foreach (var g in gps)
             {
                 // your own points of interest (named place.POI), shown on the HUD or not, as the stations are
