@@ -38,8 +38,8 @@ add a screenshot or your game log if you can (check the log for personal details
   removed for that reason, and route planning has since been moved out of the map altogether.
 - **When it switches off:** it does nothing in worlds without SDX2's Flip and Burn mod, and hides everything in admin
   mode and spectator. When you are AFK the displays stay current, but keys and mouse do nothing.
-- **Status:** in development; submitted to PluginHub and awaiting review. Until it is listed, run it from this
-  repo with `Deploy-LocalDev.ps1` (see [Build, test, deploy](#build-test-deploy)). `IN-GAME-TESTS.md` lists what has not yet been checked in game.
+- **Status:** in development, and listed on PluginHub: enable it from Pulsar's plugin list. To try changes before
+  they reach the hub, run it from this repo with `Deploy-LocalDev.ps1` (see [Build, test, deploy](#build-test-deploy)). `IN-GAME-TESTS.md` lists what has not yet been checked in game.
 
 ## Previews
 
