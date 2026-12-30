@@ -136,7 +136,7 @@ internal static class Binds
         {
             var game = GameConflict(k, out bool exact);
             if (game == null || !exact) return;
-            string msg = "SDX2 System Map: " + k.Display + " (" + what + ") is also the game's \"" + game + "\" key. Rebind it in the plugin's settings.";
+            string msg = "SDX2 3D Star Map: " + k.Display + " (" + what + ") is also the game's \"" + game + "\" key. Rebind it in the plugin's settings.";
             Plugin.Log(msg);
             try { Sandbox.ModAPI.MyAPIGateway.Utilities?.ShowNotification(msg, 10000, "Red"); } catch { }
         }

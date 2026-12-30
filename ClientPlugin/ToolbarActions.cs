@@ -8,7 +8,7 @@ namespace SDX2_SystemMap;
 
 /// <summary>
 /// Toolbar actions on every cockpit, seat and remote control (drag them from the G menu onto the ship's toolbar):
-///   "System Map: pin preview on/off" (picture-in-picture) and "System Map: full map".
+///   "3D Star Map: pin preview on/off" (picture-in-picture) and "3D Star Map: full map".
 /// They run only on this client; the server just stores the toolbar slot. Registered each world load (the game
 /// clears terminal actions when a world closes).
 ///
@@ -63,7 +63,7 @@ internal static class ToolbarActions
             var tc = MyAPIGateway.TerminalControls;
             if (tc == null) return;
             var pip = tc.CreateAction<IMyShipController>("SDX2Map_Pip");
-            pip.Name = new StringBuilder("System Map: pin preview on/off");
+            pip.Name = new StringBuilder("3D Star Map: pin preview on/off");
             pip.Icon = Icon;
             pip.ValidForGroups = false;
             pip.Action = b => SidePreview.Notify(SidePreview.TogglePip(), true);
@@ -71,7 +71,7 @@ internal static class ToolbarActions
             tc.AddAction<IMyShipController>(pip);
 
             var map = tc.CreateAction<IMyShipController>("SDX2Map_Full");
-            map.Name = new StringBuilder("System Map: full map");
+            map.Name = new StringBuilder("3D Star Map: full map");
             map.Icon = @"Textures\GUI\Icons\Actions\SwitchOn.dds";
             map.ValidForGroups = false;
             map.Action = b => MapScreen.Open(); // says "paused" itself in admin mode

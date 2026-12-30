@@ -256,7 +256,7 @@ public sealed class MapSettings
     public void Save(string path)
     {
         var sb = new StringBuilder();
-        sb.AppendLine("# SDX2 System Map settings. Keys are Ctrl/Shift/Alt plus a game key name (M, F8, OemQuestion...), or None.");
+        sb.AppendLine("# SDX2 3D Star Map settings. Keys are Ctrl/Shift/Alt plus a game key name (M, F8, OemQuestion...), or None.");
         sb.AppendLine("# Pad* are controller buttons J01..J16, LT, RT joined by + (held, the last pressed), other ways after a comma, or None.");
         void L(string k, object v) => sb.Append(k).Append('=').AppendLine(Convert.ToString(v, CultureInfo.InvariantCulture));
         L("KeyMap", KeyMap); L("KeyPin", KeyPin); L("KeySettings", KeySettings); L("KeySecondScreen", KeySecondScreen); L("KeyDestView", KeyDestView); L("PadDestView", PadDestView); L("DestViewHold", DestViewHold);

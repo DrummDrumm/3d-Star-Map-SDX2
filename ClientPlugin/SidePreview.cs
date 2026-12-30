@@ -423,7 +423,7 @@ internal static class SidePreview
 
     public static string TogglePip() => SetPip(!(Pinned && Visible));
 
-    public static string Paused => "System Map is paused (" + PlayGuard.Reason + ").";
+    public static string Paused => "3D Star Map is paused (" + PlayGuard.Reason + ").";
 
     /// <summary>The next corner for the pinned preview (Q in the full map): top right, bottom right, bottom left, top left.</summary>
     public static string NextPipCorner()

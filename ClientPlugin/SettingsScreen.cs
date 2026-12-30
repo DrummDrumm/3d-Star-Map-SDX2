@@ -136,7 +136,7 @@ internal sealed partial class SettingsScreen : MyGuiScreenBase
         preview = null; iconPreview = null; layoutPreview = null; secondPreview = null;
         capturing = null; captureButton = null;
         var s = Plugin.Settings;
-        var caption = AddCaption("SDX2 System Map settings");
+        var caption = AddCaption("SDX2 3D Star Map settings");
         float top = caption.Position.Y + caption.Size.Y / 2 + 0.02f;
 
         // ---- tabs

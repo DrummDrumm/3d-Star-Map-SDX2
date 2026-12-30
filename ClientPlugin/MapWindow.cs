@@ -91,7 +91,7 @@ internal sealed class MapWindow : Form
         this.screen = screen; this.ownScreen = ownScreen;
         TakeWindowed(windowedAt);
         for (int i = 0; i < 3; i++) free.Enqueue(new DrawList());
-        Text = "SDX2 System Map";
+        Text = "SDX2 3D Star Map";
         BackColor = Color.Black;
         StartPosition = FormStartPosition.Manual;
         SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw, true);
@@ -319,7 +319,7 @@ internal sealed class MapWindow : Form
         if (shown == null || shown.Count == 0)
         {
             using var f = new Font("Segoe UI", 16, GraphicsUnit.Pixel);
-            g.DrawString("SDX2 System Map: waiting for the game...", f, Brushes.Gray, 20, 20);
+            g.DrawString("SDX2 3D Star Map: waiting for the game...", f, Brushes.Gray, 20, 20);
             return;
         }
         try { canvas.Bind(g, ClientSize.Width, ClientSize.Height); shown.Replay(canvas); }

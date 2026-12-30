@@ -14,6 +14,7 @@ namespace SDX2_SystemMap;
 /// </summary>
 internal static class VdApps
 {
+    /// <summary>Provider id that Virtual Displays matches by name: keep it, players don't see it.</summary>
     public const string Name = "SDX2 System Map";
     public const string MapKey = "map.preview";
     private static VirtualDisplaysApi api;
@@ -22,7 +23,7 @@ internal static class VdApps
 
     private static readonly List<MyTuple<string, string, string>> apps = new List<MyTuple<string, string, string>>
     {
-        new MyTuple<string, string, string>(MapKey, "MAP - System map", "The system map round your ship (follows it), as in the map window"),
+        new MyTuple<string, string, string>(MapKey, "MAP - 3D Star Map", "The 3D Star Map round your ship (follows it), as in the map window"),
     };
 
     /// <summary>Listed outside an SDX2 world (where the map doesn't run): nothing.</summary>
@@ -67,8 +68,8 @@ internal static class VdApps
         canvas.PushClip(box.X, box.Y, box.W, box.H);
         try
         {
-            if (!WorldGate.Active) Note(canvas, box, "SYSTEM MAP", "Not an SDX2 world");
-            else if (PlayGuard.Blocked && !PlayGuard.ViewOnly) Note(canvas, box, "SYSTEM MAP", "Paused");
+            if (!WorldGate.Active) Note(canvas, box, "3D STAR MAP", "Not an SDX2 world");
+            else if (PlayGuard.Blocked && !PlayGuard.ViewOnly) Note(canvas, box, "3D STAR MAP", "Paused");
             else Map(box, slot, key, opacity);
         }
         catch (Exception e) { Plugin.LogThrottled("virtual screen draw failed: " + e.Message); }
@@ -99,7 +100,7 @@ internal static class VdApps
         {
             if (views.Count > 12) views.Clear();
             views[(slot, key)] = v = new View();
-            v.Scene.TitleText = "SYSTEM MAP";
+            v.Scene.TitleText = "3D STAR MAP";
         }
         double now = clock.Elapsed.TotalSeconds, dt = v.Last > 0 ? Math.Min(0.25, now - v.Last) : 0;
         v.Last = now;

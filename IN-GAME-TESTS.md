@@ -1,4 +1,4 @@
-# SDX2 System Map: in-game test checklist
+# SDX2 3D Star Map: in-game test checklist
 
 Route planning was taken out of the map on 2026-12-10. The map is now only the 3D map: it plans nothing, flies
 nothing and writes nothing to Flip and Burn. **None of the items below has been seen in game since that change.**
@@ -77,7 +77,7 @@ Use a single-player SDX2 creative world, sitting in a cockpit.
 - [ ] Second screen (Ctrl+Alt+M): the map on the other monitor; drag, pinch, two-finger move and twist, tap to focus.
       Its side buttons do what the full map's keys do. No destination list and no route buttons (TAP only with the
       Route Planner loaded).
-- [ ] Virtual Displays: one app, *MAP - System map*; the route and route-info apps are gone.
+- [ ] Virtual Displays: one app, *MAP - 3D Star Map*; the route and route-info apps are gone.
 
 ## Settings
 

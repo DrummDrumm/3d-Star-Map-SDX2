@@ -1009,7 +1009,7 @@ public sealed partial class MapScene
     {
         float px = 12 * u, lh = px * 1.35f;
         // title bar
-        string title = TitleText ?? (Mini ? "MAP" : Compact ? "SYSTEM MAP" : "SDX2 SYSTEM MAP");
+        string title = TitleText ?? (Mini ? "MAP" : Compact ? "3D STAR MAP" : "SDX2 3D STAR MAP");
         string sub = Dest.HasValue ? ShortName(DestName ?? "") : "";
         Fill(new Box(view.X, view.Y, view.W, lh * 1.5f), PanelBack);
         TitleBottom = view.Y + lh * 1.5f;
